@@ -139,6 +139,29 @@ on each device.
 The server checks match membership, timing, duplicate rep IDs and at least 350 ms between
 accepted reps. Each phone supplies its own camera events, so this is demo-grade validation.
 
+## Put it online (Render)
+
+Vercel and other static hosts can't run this app: the accounts, the database and live matches
+need a Node server that keeps running. Render's free web service can, with `render.yaml`:
+
+1. Push this repository to GitHub.
+2. In the Render dashboard choose **New > Blueprint**, pick the repository and apply. Leave
+   `GOOGLE_CLIENT_ID` empty unless you have one.
+3. The first build takes a few minutes (it downloads the models). Then open the
+   `https://...onrender.com` address it shows. Phones can use the camera there, since it's HTTPS.
+4. For Google sign-in, add that address to the OAuth client's authorised JavaScript origins and
+   set `GOOGLE_CLIENT_ID` under the service's Environment.
+
+Render runs `npm ci && npm run build`, then `npm start`, which serves the build on Render's `PORT`.
+`TRUST_PROXY=1` makes sign-in limits count each visitor rather than Render's proxy.
+
+On the free plan:
+
+- The service sleeps after 15 minutes with no visitors; the next visit waits about a minute.
+- The database file is wiped on every deploy and every restart, including waking from sleep,
+  so accounts and records don't last. To keep them, use a paid instance with a persistent disk
+  and set `BATTLE_DB` to a file on that disk, for example `/var/data/rep-battle.sqlite`.
+
 ## How it fits together
 
 - `src/engine/` is plain TypeScript with no camera or UI. `RepEngine.update(frame)` returns

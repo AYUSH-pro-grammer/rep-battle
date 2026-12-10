@@ -1,0 +1,18 @@
+# Render Blueprint: New > Blueprint in the Render dashboard, then pick this repository.
+services:
+  - type: web
+    name: rep-battle
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/config
+    envVars:
+      - key: NODE_VERSION
+        value: "26"
+      # Render's proxy sends every request, so trust the visitor address it forwards.
+      - key: TRUST_PROXY
+        value: "1"
+      # Optional. Paste the OAuth client ID to turn on "Continue with Google".
+      - key: GOOGLE_CLIENT_ID
+        sync: false

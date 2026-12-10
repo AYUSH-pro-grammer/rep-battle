@@ -3,8 +3,8 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { duelServer } from './server/plugin.ts'
 
-// Lets an HTTPS tunnel you start yourself reach the local server.
-const allowedHosts = ['.ngrok-free.app', '.ngrok-free.dev', '.ngrok.app']
+// Lets an HTTPS tunnel you start yourself, or a Render web service, reach the server.
+const allowedHosts = ['.ngrok-free.app', '.ngrok-free.dev', '.ngrok.app', '.onrender.com']
 
 const page = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 

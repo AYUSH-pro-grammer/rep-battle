@@ -33,11 +33,16 @@ export function sameOrigin(req: IncomingMessage): boolean {
   }
 }
 
-/** The visitor's address. Behind an ngrok tunnel every request comes from this computer. */
+/**
+ * The visitor's address. Behind an ngrok tunnel every request comes from this
+ * computer, and on a host such as Render (TRUST_PROXY=1) from its proxy, so the
+ * address the proxy forwards is used instead.
+ */
 function clientAddress(req: IncomingMessage): string {
   const socket = req.socket.remoteAddress ?? ''
   const forwarded = String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim()
-  return /^(::1|127\.|::ffff:127\.)/.test(socket) && forwarded ? forwarded : socket
+  const proxied = process.env.TRUST_PROXY === '1' || /^(::1|127\.|::ffff:127\.)/.test(socket)
+  return proxied && forwarded ? forwarded : socket
 }
 
 /** Allows a number of attempts per key in a time window. */
