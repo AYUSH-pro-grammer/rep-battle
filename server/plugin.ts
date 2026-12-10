@@ -2,6 +2,9 @@ import type { IncomingMessage, Server } from 'node:http'
 import type { Plugin } from 'vite'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { DUEL_PATH, type ServerMessage } from '../src/duel/protocol.ts'
+import { BATTLE_PATH, type Message } from '../src/battle/protocol.ts'
+import { BattleHub } from './battle.ts'
+import { Ratings } from './ratings.ts'
 import { DuelHub, type Peer } from './hub.ts'
 
 const HEARTBEAT_MS = 5000
@@ -18,16 +21,28 @@ export function duelServer(): Plugin {
 function attachDuels(http: Server): void {
   const seconds = Number(process.env.DUEL_SECONDS)
   const hub = new DuelHub(seconds > 0 ? { roundMs: seconds * 1000 } : {})
+  const ratings = new Ratings(process.env.BATTLE_DB ?? '.rep-battle.sqlite')
+  const battle = new BattleHub(ratings)
+  const clock = setInterval(() => {
+    try { battle.tick() } catch (error) { console.error('Battle timer failed', error) }
+  }, 50)
+  clock.unref()
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 })
 
   http.on('upgrade', (req, socket, head) => {
     // Vite has its own WebSocket on this server; leave every other path to it.
-    if (req.url?.split('?')[0] !== DUEL_PATH) return
+    const path = req.url?.split('?')[0]
+    if (path !== DUEL_PATH && path !== BATTLE_PATH) return
     if (!sameOrigin(req)) return socket.destroy()
-    wss.handleUpgrade(req, socket, head, (ws) => serve(hub, ws, req))
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      if (path === BATTLE_PATH) serveBattle(battle, ws)
+      else serve(hub, ws, req)
+    })
   })
   http.on('close', () => {
     for (const ws of wss.clients) ws.terminate()
+    clearInterval(clock)
+    ratings.db.close()
   })
 }
 
@@ -107,4 +122,41 @@ async function findNgrok(port: number | undefined): Promise<string | null> {
   } catch {
     return null
   }
+}
+
+function serveBattle(hub: BattleHub, ws: WebSocket) {
+  const peer = {
+    send: (payload: Message) => {
+      if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(payload))
+    },
+    close: () => ws.close(4001, 'Guest opened another tab'),
+  }
+  let seen = true
+  let recent = 0
+  let windowStarted = Date.now()
+  const heartbeat = setInterval(() => {
+    if (!seen) return ws.terminate()
+    seen = false
+    ws.ping()
+  }, HEARTBEAT_MS)
+  ws.on('pong', () => { seen = true })
+  ws.on('message', (data) => {
+    const now = Date.now()
+    if (now - windowStarted >= 1000) {
+      recent = 0
+      windowStarted = now
+    }
+    if (++recent > MAX_MESSAGES_PER_SECOND) return ws.terminate()
+    try {
+      hub.receive(peer, data.toString())
+    } catch (error) {
+      console.error('Battle message failed', error)
+      peer.send({ type: 'error', text: 'Battle is temporarily unavailable. Please retry.' })
+    }
+  })
+  ws.on('error', () => ws.terminate())
+  ws.on('close', () => {
+    clearInterval(heartbeat)
+    hub.disconnect(peer)
+  })
 }

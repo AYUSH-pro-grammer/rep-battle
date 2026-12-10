@@ -7,6 +7,8 @@ const allowedHosts = ['.ngrok-free.app', '.ngrok-free.dev', '.ngrok.app']
 
 export default defineConfig({
   plugins: [react(), duelServer()],
-  server: { port: 5173, strictPort: true, allowedHosts },
+  server: { port: 5173, strictPort: true, allowedHosts,
+    fs: { deny: ['.env', '.env.*', '*.{crt,pem,key,p12,pfx,cer,der}', '.npmrc', '.yarnrc.yml', '**/.git/**', '**/*.sqlite*', '**/.rep-battle.sqlite*'] },
+  },
   preview: { port: 4173, strictPort: true, allowedHosts },
 })

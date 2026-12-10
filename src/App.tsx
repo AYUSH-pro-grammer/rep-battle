@@ -23,11 +23,11 @@ type Camera = { state: 'off' } | { state: 'starting' } | ({ state: 'on' } & Star
 const codeFromLink = () =>
   new URLSearchParams(window.location.search).get('duel')?.trim().toUpperCase() || null
 
-export function App() {
+export function App({ initialExercise = 'pushup', practiceOnly = false, onBack }: { initialExercise?: Exercise; practiceOnly?: boolean; onBack?: () => void }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const sessionRef = useRef<CameraSession | null>(null)
-  const [engine] = useState(() => new RepEngine('pushup'))
+  const [engine] = useState(() => new RepEngine(initialExercise))
   // Runs alongside squats only to notice push-ups done in the wrong mode.
   const [pushupWatcher] = useState(() => new RepEngine('pushup'))
   const [didPushups, setDidPushups] = useState(false)
@@ -59,9 +59,9 @@ export function App() {
   })
 
   useEffect(() => {
-    client.resumeSaved(codeFromLink())
+    if (!practiceOnly) client.resumeSaved(codeFromLink())
     return () => client.close()
-  }, [client])
+  }, [client, practiceOnly])
 
   useEffect(() => {
     const video = videoRef.current!
@@ -217,7 +217,7 @@ export function App() {
 
   const statusBlock = (
     <div className="status" role={error ? 'alert' : 'status'}>
-      <strong style={status.tone === 'idle' ? undefined : { color: SIGNAL_COLOR[status.tone] }}>
+      <strong style={status.tone === 'idle' ? undefined : { color: practiceOnly ? { good: '#246444', down: '#795407', bad: '#9c382c' }[status.tone] : SIGNAL_COLOR[status.tone] }}>
         {status.title}
       </strong>
       <span>{status.hint}</span>
@@ -240,7 +240,11 @@ export function App() {
   )
 
   return (
-    <main className="app">
+    <main className={practiceOnly ? 'app practice-shell' : 'app'}>
+      {practiceOnly && <header className="practice-header">
+        <button onClick={onBack}>← Back to Battle</button>
+        <div><p>Solo training</p><h1>Practice</h1></div>
+      </header>}
       {room ? (
         <div className="duel-bar">
           <span>{mode.label} duel</span>
@@ -334,9 +338,9 @@ export function App() {
             </output>
             {statusBlock}
           </div>
-          {noteLine}
+          {(!practiceOnly || note) && noteLine}
           <div className="controls">
-            {camera.state === 'off' ? (
+            {camera.state === 'starting' ? <button disabled>Starting camera…</button> : camera.state === 'off' ? (
               startButton
             ) : (
               <button type="button" className="primary" onClick={stop}>
@@ -347,9 +351,9 @@ export function App() {
             <button type="button" onClick={() => clearSet(out.exercise)}>
               Reset count
             </button>
-            <button type="button" className="wide" onClick={() => setInLobby(true)}>
+            {!practiceOnly && <button type="button" className="wide" onClick={() => setInLobby(true)}>
               Challenge a friend
-            </button>
+            </button>}
           </div>
           {on && (
             <p className="angle">

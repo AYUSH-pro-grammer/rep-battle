@@ -3,3 +3,5 @@ dist
 public/mediapipe
 .DS_Store
 .env*
+
+.rep-battle.sqlite*
