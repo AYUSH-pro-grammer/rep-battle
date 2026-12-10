@@ -1,28 +1,47 @@
-import type { IncomingMessage, Server } from 'node:http'
-import type { Plugin } from 'vite'
+import type { IncomingMessage, Server, ServerResponse } from 'node:http'
+import { loadEnv, type Plugin, type PreviewServer, type ViteDevServer } from 'vite'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { DUEL_PATH, type ServerMessage } from '../src/duel/protocol.ts'
 import { BATTLE_PATH, type Message } from '../src/battle/protocol.ts'
+import { createApi, sameOrigin, sessionToken } from './api.ts'
 import { BattleHub } from './battle.ts'
-import { Ratings } from './ratings.ts'
+import { GoogleVerifier } from './google.ts'
 import { DuelHub, type Peer } from './hub.ts'
+import { openStore, type Store } from './store.ts'
 
 const HEARTBEAT_MS = 5000
 const MAX_MESSAGES_PER_SECOND = 30
 
-/** Adds the duel server to `vite` and `vite preview`, on the same port as the app. */
+/**
+ * Adds the server side to `vite` and `vite preview`, on the same port as the
+ * app: the account API at /api/ and the live match connections.
+ */
 export function duelServer(): Plugin {
-  const attach = (server: { httpServer: unknown }) => {
-    if (server.httpServer) attachDuels(server.httpServer as Server)
+  let env: Record<string, string> = {}
+  const attach = (server: ViteDevServer | PreviewServer) => {
+    if (!server.httpServer) return
+    const store = openStore(env.BATTLE_DB || '.rep-battle.sqlite')
+    const battle = new BattleHub(store)
+    const clientId = env.GOOGLE_CLIENT_ID?.trim()
+    const google = clientId ? new GoogleVerifier(clientId) : null
+    server.middlewares.use(publicOrigin)
+    server.middlewares.use(createApi({ store, hub: battle, google }))
+    attachSockets(server.httpServer as Server, store, battle)
   }
-  return { name: 'duel-server', configureServer: attach, configurePreviewServer: attach }
+  return {
+    name: 'duel-server',
+    configResolved(config) {
+      // Reads .env as well as the shell, for GOOGLE_CLIENT_ID and BATTLE_DB.
+      env = { ...loadEnv(config.mode, config.envDir || config.root, ''), ...process.env } as Record<string, string>
+    },
+    configureServer: attach,
+    configurePreviewServer: attach,
+  }
 }
 
-function attachDuels(http: Server): void {
+function attachSockets(http: Server, store: Store, battle: BattleHub): void {
   const seconds = Number(process.env.DUEL_SECONDS)
   const hub = new DuelHub(seconds > 0 ? { roundMs: seconds * 1000 } : {})
-  const ratings = new Ratings(process.env.BATTLE_DB ?? '.rep-battle.sqlite')
-  const battle = new BattleHub(ratings)
   const clock = setInterval(() => {
     try { battle.tick() } catch (error) { console.error('Battle timer failed', error) }
   }, 50)
@@ -34,25 +53,21 @@ function attachDuels(http: Server): void {
     const path = req.url?.split('?')[0]
     if (path !== DUEL_PATH && path !== BATTLE_PATH) return
     if (!sameOrigin(req)) return socket.destroy()
+    const user = path === BATTLE_PATH ? store.accounts.fromSession(sessionToken(req)) : null
+    if (path === BATTLE_PATH && !user) {
+      socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n')
+      return
+    }
     wss.handleUpgrade(req, socket, head, (ws) => {
-      if (path === BATTLE_PATH) serveBattle(battle, ws)
+      if (user) serveBattle(battle, ws, user.id)
       else serve(hub, ws, req)
     })
   })
   http.on('close', () => {
     for (const ws of wss.clients) ws.terminate()
     clearInterval(clock)
-    ratings.db.close()
+    store.close()
   })
-}
-
-/** Stops other websites from opening duels through a visitor's browser. */
-function sameOrigin(req: IncomingMessage): boolean {
-  try {
-    return new URL(req.headers.origin ?? '').host === req.headers.host
-  } catch {
-    return false
-  }
 }
 
 function serve(hub: DuelHub, ws: WebSocket, req: IncomingMessage): void {
@@ -107,6 +122,18 @@ function sharePublicOrigin(
   return () => clearInterval(timer)
 }
 
+/** GET /api/public-origin: the ngrok address for invite links, when the page was opened on localhost. */
+function publicOrigin(req: IncomingMessage, res: ServerResponse, next: () => void) {
+  if (req.method !== 'GET' || req.url?.split('?')[0] !== '/api/public-origin') return next()
+  const reply = (origin: string | null) => {
+    res.setHeader('content-type', 'application/json')
+    res.setHeader('cache-control', 'no-store')
+    res.end(JSON.stringify({ origin }))
+  }
+  if (!/^(localhost|127\.0\.0\.1|\[::1\])(:|$)/.test(req.headers.host ?? '')) return reply(null)
+  void findNgrok(req.socket.localPort).then(reply)
+}
+
 async function findNgrok(port: number | undefined): Promise<string | null> {
   try {
     const res = await fetch('http://127.0.0.1:4040/api/tunnels', {
@@ -124,12 +151,12 @@ async function findNgrok(port: number | undefined): Promise<string | null> {
   }
 }
 
-function serveBattle(hub: BattleHub, ws: WebSocket) {
+function serveBattle(hub: BattleHub, ws: WebSocket, userId: string) {
   const peer = {
     send: (payload: Message) => {
       if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(payload))
     },
-    close: () => ws.close(4001, 'Guest opened another tab'),
+    close: () => ws.close(4001, 'Signed out or opened elsewhere'),
   }
   let seen = true
   let recent = 0
@@ -159,4 +186,5 @@ function serveBattle(hub: BattleHub, ws: WebSocket) {
     clearInterval(heartbeat)
     hub.disconnect(peer)
   })
+  hub.connect(peer, userId)
 }

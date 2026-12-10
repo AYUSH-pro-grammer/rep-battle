@@ -1,0 +1,15 @@
+@import '../shared/game.css';
+#court { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+body.mouse #court { cursor: none; }
+#pips { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; }
+#pips li { width: 12px; height: 12px; border: 2px solid #8d98b8; border-radius: 50%; }
+#pips li:nth-child(3n):not(:last-child) { margin-right: 8px; }
+#pips .now { border-color: #fff; background: #fff; }
+#pips .good, #pips .perfect { border-color: var(--yellow); background: var(--yellow); }
+#pips .miss { border-color: #7fd4ff; border-radius: 0; height: 4px; margin-top: 4px; margin-bottom: 4px; background: #7fd4ff; }
+#streak { display: block; margin-top: 6px; font-size: 14px; font-weight: 500; }
+
+@media (max-width: 520px) {
+  #pips li { width: 9px; height: 9px; border-width: 1.5px; }
+  #pips { gap: 3px; max-width: 92px; }
+}

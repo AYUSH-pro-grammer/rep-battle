@@ -1,0 +1,30 @@
+* { box-sizing: border-box; }
+/* Same type and colours as the main app. */
+:root {
+  --ink: #131a30; --paper: #fffefa; --dark: #1d3a2e; --text: #17201c; --yellow: #ffd129;
+  --muted: #5d6862; --line: #d9dad0; --accent: #c9f04f; --blue: #20409f;
+}
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  color: var(--text);
+  background: var(--ink);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, p, dl, dd, ul { margin: 0; padding: 0; }
+h1, h2 { font-weight: 400; letter-spacing: -0.02em; }
+strong, b, legend { font-weight: 500; }
+button, input { font: inherit; color: inherit; }
+button, .button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 0 20px; border: 1px solid var(--line); border-radius: 14px;
+  background: var(--paper); color: var(--dark); font-weight: 500; text-decoration: none; cursor: pointer;
+  transition: background-color .15s, transform .15s;
+}
+button:hover, .button:hover { background: #f0f2ea; }
+button:active, .button:active { transform: scale(.98); }
+.primary { background: var(--dark); border-color: var(--dark); color: #fff; }
+.primary:hover { background: #2a4d3e; }
+:focus-visible { outline: 2px solid var(--dark); outline-offset: 3px; }
+[hidden] { display: none !important; }

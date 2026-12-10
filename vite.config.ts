@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { duelServer } from './server/plugin.ts'
@@ -5,8 +6,21 @@ import { duelServer } from './server/plugin.ts'
 // Lets an HTTPS tunnel you start yourself reach the local server.
 const allowedHosts = ['.ngrok-free.app', '.ngrok-free.dev', '.ngrok.app']
 
+const page = (path: string) => fileURLToPath(new URL(path, import.meta.url))
+
 export default defineConfig({
   plugins: [react(), duelServer()],
+  // Each game is its own page, apart from the React app.
+  build: {
+    rolldownOptions: {
+      input: {
+        app: page('./index.html'),
+        volleyball: page('./games/volleyball/index.html'),
+        candyRun: page('./games/candy-run/index.html'),
+        boxing: page('./games/boxing/index.html'),
+      },
+    },
+  },
   server: { port: 5173, strictPort: true, allowedHosts,
     fs: { deny: ['.env', '.env.*', '*.{crt,pem,key,p12,pfx,cer,der}', '.npmrc', '.yarnrc.yml', '**/.git/**', '**/*.sqlite*', '**/.rep-battle.sqlite*'] },
   },

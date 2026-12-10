@@ -2,30 +2,36 @@ import type { Exercise } from '../engine/types'
 
 export const BATTLE_PATH = '/battle-socket'
 export const LEVELS = [
-  ['Starter', 'Beginner', 'Building the habit and learning proper form.'],
-  ['Mover', 'Intermediate', 'Developing consistency, stamina, and core strength.'],
-  ['Athlete', 'Advanced', 'Pushing limits with high-intensity training and endurance.'],
-  ['Titan', 'Mastery', 'Elite conditioning, maximum output, and total body control.'],
+  ['Starter', 'Beginner', 'Building the habit and learning good form.'],
+  ['Mover', 'Intermediate', 'Training regularly and building stamina.'],
+  ['Athlete', 'Advanced', 'Pushing hard with high-intensity training.'],
+  ['Titan', 'Mastery', 'Elite conditioning and total body control.'],
 ] as const
 export type Level = typeof LEVELS[number][0]
+/** Rating before someone's first ranked match, from the level they start at. */
+export const START_ELO: Record<Level, number> = { Starter: 400, Mover: 500, Athlete: 600, Titan: 700 }
+export const ROUND_SECONDS = 30
 export type Range = 100 | 500 | 'any'
 export type Rating = { elo: number; matches: number }
-export type Profile = { name: string; level: Level; ratings: Record<Exercise, Rating> }
-export type Row = Rating & { rank: number; name: string }
+export type Look = { name: string; avatar: string | null; color: number }
+export type Profile = Look & { level: Level; ratings: Record<Exercise, Rating> }
+export type Row = Rating & Look & { rank: number }
 export type Board = { exercise: Exercise; rows: Row[]; yours: Row | null }
 export type Search = { exercise: Exercise; since: number; range: Range }
 export type Phase = 'waiting' | 'ready' | 'countdown' | 'live' | 'result' | 'cancelled' | 'no-contest'
-export type BattlePlayer = { name: string; elo: number; score: number; ready: boolean; connected: boolean }
+export type BattlePlayer = Look & {
+  elo: number; score: number; ready: boolean; connected: boolean; level: Level | null; bot?: boolean
+}
 export type MatchView = {
-  id: string; exercise: Exercise; phase: Phase; ranked: boolean; code?: string
+  id: string; exercise: Exercise; phase: Phase; ranked: boolean; bot?: boolean; code?: string
   you: number; players: BattlePlayer[]; readyBy: number; countdownAt: number; startsAt: number
   endsAt: number; winner: number | null; ratings: number[]; reason?: string
 }
 export type Command =
-  | { type: 'hello'; token: string | null }
-  | { type: 'profile'; name: string; level: Level }
   | { type: 'board'; exercise: Exercise }
-  | { type: 'queue' | 'invite'; exercise: Exercise }
+  | { type: 'queue'; exercise: Exercise; range?: Range }
+  | { type: 'bot'; exercise: Exercise }
+  | { type: 'invite'; exercise: Exercise }
   | { type: 'join'; code: string }
   | { type: 'range'; range: Range }
   | { type: 'ready'; id: string; camera: boolean }
@@ -33,8 +39,8 @@ export type Command =
   | { type: 'leave' }
   | { type: 'ping'; sentAt: number }
 export type Message =
-  | { type: 'hello'; token: string; profile: Profile | null }
-  | { type: 'profile'; profile: Profile }
+  | { type: 'hello'; profile: Profile | null }
+  | { type: 'profile'; profile: Profile | null }
   | { type: 'board'; board: Board }
   | { type: 'state'; search: Search | null; match: MatchView | null }
   | { type: 'pong'; sentAt: number; now: number }

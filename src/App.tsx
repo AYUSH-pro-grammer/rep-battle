@@ -23,7 +23,7 @@ type Camera = { state: 'off' } | { state: 'starting' } | ({ state: 'on' } & Star
 const codeFromLink = () =>
   new URLSearchParams(window.location.search).get('duel')?.trim().toUpperCase() || null
 
-export function App({ initialExercise = 'pushup', practiceOnly = false, onBack }: { initialExercise?: Exercise; practiceOnly?: boolean; onBack?: () => void }) {
+export function App({ initialExercise = 'pushup', practiceOnly = false }: { initialExercise?: Exercise; practiceOnly?: boolean }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const sessionRef = useRef<CameraSession | null>(null)
@@ -242,8 +242,8 @@ export function App({ initialExercise = 'pushup', practiceOnly = false, onBack }
   return (
     <main className={practiceOnly ? 'app practice-shell' : 'app'}>
       {practiceOnly && <header className="practice-header">
-        <button onClick={onBack}>← Back to Battle</button>
-        <div><p>Solo training</p><h1>Practice</h1></div>
+        <a className="practice-back" href="/">← Back to Battle</a>
+        <div><p>Solo practice</p><h1>{mode.label}</h1></div>
       </header>}
       {room ? (
         <div className="duel-bar">
@@ -254,7 +254,7 @@ export function App({ initialExercise = 'pushup', practiceOnly = false, onBack }
             </span>
           )}
         </div>
-      ) : (
+      ) : !practiceOnly && (
         <div className="modes" role="group" aria-label="Exercise" hidden={inLobby && !!linkCode}>
           {MODES.map((m) => (
             <button

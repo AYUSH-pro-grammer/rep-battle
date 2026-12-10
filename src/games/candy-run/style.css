@@ -1,0 +1,26 @@
+@import '../shared/game.css';
+:root { --ink: #1d1440; }
+#lane { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#hud { text-shadow: 0 1px 3px var(--ink), 0 0 12px var(--ink); }
+#hud span { display: block; margin-top: 6px; font-size: 14px; font-weight: 500; white-space: nowrap; }
+#lives { display: flex; gap: 5px; margin: 8px 0 0; padding: 0; list-style: none; }
+#lives li { width: 14px; height: 14px; border: 2px solid #fff; border-radius: 50%; background: #ff5fa8; box-shadow: 0 0 0 1px var(--ink); }
+#lives .lost { background: var(--ink); opacity: 0.55; }
+#video, #overlay { transform: scaleX(-1); }
+
+#keys {
+  position: fixed; inset: auto 0 max(20px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 12px;
+  padding: 0 16px; pointer-events: none;
+}
+#keys button { pointer-events: auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+#feet, #choices { display: flex; gap: 12px; }
+#feet button { min-width: 132px; min-height: 64px; }
+#choices button { display: grid; justify-items: center; gap: 2px; padding: 8px 10px; border-width: 3px; }
+#choices button[aria-pressed=true] { border-color: #1fa84f; background: #e2f5e5; }
+#choices canvas { width: clamp(64px, 20vw, 104px); aspect-ratio: 1; }
+
+@media (max-width: 520px) {
+  #hud strong { font-size: 24px; }
+  #lives li { width: 12px; height: 12px; }
+  .controls button { padding: 0 10px; }
+}

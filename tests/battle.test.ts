@@ -1,31 +1,38 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { BattleHub } from '../server/battle'
-import { Ratings, updateElo } from '../server/ratings'
-import type { Command, Message, MatchView } from '../src/battle/protocol'
+import { updateElo } from '../server/ratings'
+import { openStore, type Store } from '../server/store'
+import type { Answers } from '../src/account/types'
+import type { Command, Level, Message, MatchView } from '../src/battle/protocol'
 import type { Exercise } from '../src/engine/types'
 
-describe('ranked battles with isolated guest fixtures', () => {
-  let store: Ratings
+const ANSWERS: Answers = { frequency: 'weekly', pushups: '6-15', goals: ['fun'] }
+
+describe('ranked battles between signed-in players', () => {
+  let store: Store
   let hub: BattleHub
   let now: number
   beforeEach(() => {
-    store = new Ratings(':memory:')
     now = 100_000
-    hub = new BattleHub(store, () => now)
+    store = openStore(':memory:', () => now)
+    hub = new BattleHub(store, () => now, () => 0.5)
   })
-  afterEach(() => store.db.close())
+  afterEach(() => store.close())
   function advance(ms: number) { now += ms; hub.tick() }
-  function client(name: string, token: string | null = null) {
+  function person(name: string, level: Level = 'Mover') {
+    const user = store.accounts.createGuest()
+    expect(store.accounts.update(user.id, { name, level, answers: ANSWERS, onboarded: true })).toMatchObject({ name })
+    return user.id
+  }
+  function client(name: string, id = person(name)) {
     const messages: Message[] = []
-    const peer = { send: (message: Message) => messages.push(message) }
+    let closed = false
+    const peer = { send: (message: Message) => messages.push(message), close: () => { closed = true } }
+    hub.connect(peer, id)
     const send = (cmd: Command) => hub.receive(peer, JSON.stringify(cmd))
-    send({ type: 'hello', token })
-    const hello = messages.find((m) => m.type === 'hello')!
-    if (!hello.profile) send({ type: 'profile', name, level: 'Starter' })
-    const id = store.guest(hello.token).id
     const state = () => messages.filter((m) => m.type === 'state').at(-1)!
     return {
-      id, token: hello.token, send, peer, state,
+      id, send, peer, messages, state, closed: () => closed,
       match: () => state().match as MatchView,
       queue: (exercise: Exercise = 'pushup') => send({ type: 'queue', exercise }),
       ready: () => send({ type: 'ready', id: state().match!.id, camera: true }),
@@ -43,12 +50,27 @@ describe('ranked battles with isolated guest fixtures', () => {
     return { a, b }
   }
 
-  it('keeps the first saved name and level after a retry or reconnect', () => {
-    const guest = client('First name')
-    guest.send({ type: 'profile', name: 'Changed', level: 'Titan' })
-    expect(store.profile(guest.id)).toMatchObject({ name: 'First name', level: 'Starter' })
-    const resumed = client('Returning', guest.token)
-    expect(store.saveProfile(resumed.id, 'Changed', 'Titan')).toMatchObject({ name: 'First name', level: 'Starter' })
+  it('waits for a finished profile before letting someone play', () => {
+    const fresh = store.accounts.createGuest()
+    const messages: Message[] = []
+    const peer = { send: (message: Message) => messages.push(message) }
+    hub.connect(peer, fresh.id)
+    expect(messages[0]).toEqual({ type: 'hello', profile: null })
+    hub.receive(peer, JSON.stringify({ type: 'queue', exercise: 'pushup' }))
+    expect(messages.filter((m) => m.type === 'state').at(-1)).toMatchObject({ search: null })
+  })
+
+  it('starts ratings from the level picked during onboarding', () => {
+    expect(store.ratings.rating(person('New', 'Starter'), 'pushup')).toEqual({ elo: 400, matches: 0 })
+    expect(store.ratings.rating(person('Strong', 'Titan'), 'squat')).toEqual({ elo: 700, matches: 0 })
+  })
+
+  it('shows both players with their name, photo, colour and level', () => {
+    const { a } = pair()
+    expect(a.match().players).toEqual([
+      expect.objectContaining({ name: 'First', avatar: null, level: 'Mover', color: expect.any(Number) }),
+      expect.objectContaining({ name: 'Second', avatar: null, level: 'Mover' }),
+    ])
   })
 
   it('rounds once, handles draws, and clamps either rating', () => {
@@ -68,18 +90,24 @@ describe('ranked battles with isolated guest fixtures', () => {
     expect(a.match().id).toBe(b.match().id)
     expect(c.state().search?.exercise).toBe('pushup')
   })
-  it('requires independent timed consent before either widening takes effect', () => {
+  it('applies the initial range and requires both players to accept a large gap', () => {
     const a = client('A'), b = client('2000 fixture')
     fixtureRating(b.id, 2000)
-    a.queue(); b.queue()
-    advance(29_999)
-    a.send({ type: 'range', range: 'any' })
-    expect(a.state().search?.range).toBe(100)
-    advance(1)
-    a.send({ type: 'range', range: 'any' })
-    b.send({ type: 'range', range: 500 })
+    a.send({ type: 'queue', exercise: 'pushup', range: 'any' })
+    b.send({ type: 'queue', exercise: 'pushup', range: 500 })
+    expect(a.state().search?.range).toBe('any')
+    expect(b.state().search?.range).toBe(500)
     expect(b.state().match).toBeNull()
     b.send({ type: 'range', range: 'any' })
+    expect(a.match().id).toBe(b.match().id)
+  })
+  it('pairs immediately at the inclusive 500-point limit when both opt in', () => {
+    const a = client('A'), b = client('B')
+    fixtureRating(b.id, 1000)
+    a.send({ type: 'queue', exercise: 'pushup', range: 500 })
+    b.queue()
+    expect(b.state().search?.range).toBe(100)
+    b.send({ type: 'range', range: 500 })
     expect(a.match().id).toBe(b.match().id)
   })
   it('chooses the closest mutually eligible rating then the longest wait', () => {
@@ -99,14 +127,14 @@ describe('ranked battles with isolated guest fixtures', () => {
   it('keeps tied ranks stable and returns the requesting guest outside the first 20', () => {
     const guests = Array.from({ length: 22 }, (_, i) => client('Player ' + i))
     for (let i = 0; i < guests.length; i += 2) {
-      store.finish('draw-' + i, 'squat', [guests[i].id, guests[i + 1].id], [500, 500], [1, 1], true, 'result')
+      store.ratings.finish('draw-' + i, 'squat', [guests[i].id, guests[i + 1].id], [500, 500], [1, 1], true, 'result')
     }
     const last = guests.map((p) => p.id).sort().at(-1)!
-    const board = store.board(last, 'squat')
+    const board = store.ratings.board(last, 'squat')
     expect(board.rows).toHaveLength(20)
     expect(board.yours).toMatchObject({ rank: 22, elo: 500, matches: 1 })
-    expect(store.board(last, 'squat')).toEqual(board)
-    expect(store.board(last, 'pushup').rows).toEqual([])
+    expect(store.ratings.board(last, 'squat')).toEqual(board)
+    expect(store.ratings.board(last, 'pushup').rows).toEqual([])
   })
   it('removes cancelled and disconnected searches and isolates exercises', () => {
     const a = client('A'), b = client('B'), c = client('C')
@@ -131,11 +159,13 @@ describe('ranked battles with isolated guest fixtures', () => {
     advance(29_500); b.rep('at deadline')
     expect(a.match().ratings).toEqual([516, 484])
     expect(a.match().players[1].score).toBe(0)
-    expect(store.finish(a.match().id, 'pushup', [a.id, b.id], [500, 500], [2, 0], true, 'result')).toEqual([516, 484])
-    expect(store.rating(a.id, 'pushup')).toEqual({ elo: 516, matches: 1 })
-    expect(store.board(a.id, 'pushup').rows.map((r) => r.name)).toEqual(['First', 'Second'])
-    expect(store.board(a.id, 'squat').rows).toEqual([])
-    expect(store.rating(a.id, 'squat')).toEqual({ elo: 500, matches: 0 })
+    expect(store.ratings.finish(a.match().id, 'pushup', [a.id, b.id], [500, 500], [2, 0], true, 'result')).toEqual([516, 484])
+    expect(store.ratings.rating(a.id, 'pushup')).toEqual({ elo: 516, matches: 1 })
+    expect(store.ratings.board(a.id, 'pushup').rows.map((r) => r.name)).toEqual(['First', 'Second'])
+    expect(store.ratings.board(a.id, 'squat').rows).toEqual([])
+    expect(store.ratings.rating(a.id, 'squat')).toEqual({ elo: 500, matches: 0 })
+    expect(store.records.summary(a.id, 'pushup', 0)).toMatchObject({ total: 2, best: { reps: 2, source: 'match' } })
+    expect(store.records.summary(b.id, 'pushup', 0).total).toBe(0)
   })
   it('times out readiness and excludes a zero-zero finish', () => {
     const { a, b } = pair()
@@ -143,21 +173,21 @@ describe('ranked battles with isolated guest fixtures', () => {
     expect(b.match().phase).toBe('cancelled')
     a.queue(); b.queue(); a.ready(); b.ready(); advance(3000); advance(30_000)
     expect(a.match().phase).toBe('no-contest')
-    expect(store.board(a.id, 'pushup').rows).toEqual([])
+    expect(store.ratings.board(a.id, 'pushup').rows).toEqual([])
   })
   it('resumes the same guest within grace without extending the round', () => {
     const { a, b } = pair()
     a.ready(); b.ready(); advance(3000); a.rep('one')
     const end = a.match().endsAt
     hub.disconnect(a.peer); advance(4999)
-    const returned = client('A', a.token)
+    const returned = client('A', a.id)
     expect(returned.match().endsAt).toBe(end)
     returned.rep('two')
     expect(b.match().players[0].score).toBe(2)
     advance(end - now - 1)
     hub.disconnect(b.peer); advance(1)
     expect(returned.match().phase).toBe('no-contest')
-    expect(store.rating(a.id, 'pushup').matches).toBe(0)
+    expect(store.ratings.rating(a.id, 'pushup').matches).toBe(0)
   })
   it('ends an abandoned live match at grace expiry', () => {
     const { a, b } = pair()
@@ -171,6 +201,44 @@ describe('ranked battles with isolated guest fixtures', () => {
     b.send({ type: 'join', code: a.match().code! })
     a.ready(); b.ready(); advance(3000); a.rep('one'); advance(30_000)
     expect(b.match()).toMatchObject({ winner: 0, ranked: false, phase: 'result' })
-    expect(store.board(a.id, 'squat').rows).toEqual([])
+    expect(store.ratings.board(a.id, 'squat').rows).toEqual([])
+  })
+
+  it('lets someone race Rep Bot, unranked, while nobody else is around', () => {
+    const a = client('Solo', person('Solo', 'Mover'))
+    a.queue()
+    a.send({ type: 'bot', exercise: 'pushup' })
+    expect(a.state().search).toBeNull()
+    expect(a.match()).toMatchObject({ phase: 'ready', ranked: false, bot: true })
+    expect(a.match().players[1]).toMatchObject({ name: 'Rep Bot', bot: true, ready: true })
+    a.ready(); advance(3000)
+    expect(a.match().phase).toBe('live')
+    advance(10_000)
+    const midway = a.match().players[1].score
+    expect(midway).toBeGreaterThan(2)
+    a.rep('one'); advance(20_000)
+    expect(a.match()).toMatchObject({ phase: 'result', winner: 1, ratings: [] })
+    // With steady timing it lands on its target for a Mover: 15 reps.
+    expect(a.match().players[1].score).toBe(15)
+    expect(store.ratings.rating(a.id, 'pushup').matches).toBe(0)
+    expect(store.records.summary(a.id, 'pushup', 0).total).toBe(1)
+  })
+
+  it('closes the connection of someone who signs out, and drops their search', () => {
+    const a = client('Leaving')
+    const b = client('Staying')
+    a.queue()
+    hub.kick(a.id)
+    expect(a.closed()).toBe(true)
+    b.queue()
+    expect(b.state().match).toBeNull()
+  })
+
+  it('closes an older tab when the same person connects again', () => {
+    const first = client('Twice')
+    const second = client('Twice', first.id)
+    expect(first.closed()).toBe(true)
+    expect(first.messages.at(-1)).toMatchObject({ type: 'error' })
+    expect(second.messages[0]).toMatchObject({ type: 'hello', profile: { name: 'Twice' } })
   })
 })

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#2a63cf" />
+    <!-- The page may only connect to its own server. This also blocks the usage
+         metrics that MediaPipe would otherwise send to Google. -->
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self'" />
+    <title>Candy Run</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d3a2e'/%3E%3Cpath d='M17.5 5 8 18h7l-1.5 9L24 14h-7l.5-9Z' fill='%23c9f04f'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/src/games/candy-run/style.css" />
+  </head>
+  <body>
+    <canvas id="lane" aria-hidden="true"></canvas>
+    <p id="announce" class="sr-only" role="status"></p>
+
+    <div id="hud" hidden>
+      <div><strong id="clock"></strong><ol id="lives" role="img"></ol></div>
+      <div><strong id="score">0</strong><span id="to-go"></span></div>
+      <div class="controls">
+        <button id="mute" type="button" aria-pressed="false">Mute</button>
+        <button id="pause" type="button">Pause</button>
+      </div>
+    </div>
+
+    <figure id="selfview" hidden>
+      <video id="video" playsinline muted></video>
+      <canvas id="overlay" aria-hidden="true"></canvas>
+    </figure>
+
+    <div id="keys" hidden>
+      <div id="feet">
+        <button id="left" type="button">← Left foot</button>
+        <button id="right" type="button">Right foot →</button>
+      </div>
+      <div id="choices" role="group" aria-label="Which shape is in the wall?" hidden></div>
+    </div>
+
+    <section id="menu" class="panel">
+      <a href="/games">Back to Games</a>
+      <h1>Candy Run</h1>
+      <p>Run on the spot while the light is green. Freeze when the bear turns round. Copy the shape in each wall before it reaches you.</p>
+      <fieldset id="modes"><legend>Mode</legend></fieldset>
+      <p id="error" role="alert" hidden></p>
+      <div class="actions">
+        <button id="play-camera" class="primary" type="button">Play with camera</button>
+        <button id="play-keys" type="button">Play with keys</button>
+      </div>
+      <p class="note">Clear some space and stand back until the camera sees you from your head to your knees or lower, with room to raise your arms. Stop if anything hurts. Video stays on this device.</p>
+    </section>
+
+    <section id="loading" class="panel small" role="status" hidden>
+      <h2>Starting the camera</h2>
+      <p>Allow camera access if your browser asks. The first start takes a few seconds.</p>
+      <div class="actions"><button id="cancel" type="button">Cancel</button></div>
+    </section>
+
+    <section id="paused" class="panel small" hidden>
+      <h2>Paused</h2>
+      <p id="paused-text"></p>
+      <div class="actions">
+        <button id="resume" class="primary" type="button">Resume</button>
+        <button id="quit" type="button">Quit run</button>
+      </div>
+    </section>
+
+    <section id="summary" class="panel" hidden>
+      <p id="summary-mode"></p>
+      <h1 id="title"></h1>
+      <p id="comment"></p>
+      <dl id="stats"></dl>
+      <div class="actions">
+        <button id="again" class="primary" type="button">Play again</button>
+        <button id="change" type="button">Change mode</button>
+      </div>
+    </section>
+
+    <script type="module" src="/src/games/candy-run/main.ts"></script>
+  </body>
+</html>
