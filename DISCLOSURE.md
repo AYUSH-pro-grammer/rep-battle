@@ -33,26 +33,26 @@ themselves once both players hold the start position.
 
 ## AI tools
 
-This version was written on 10 December 2026 with Claude Code (Claude Opus 5.5).
+This version was written on 10 December 2026 with an AI coding assistant.
 
 Volleyball Receive (`src/games/`, `games/` and `tests/volleyball.test.ts`) was written on
-11 December 2026 with Claude Code (Claude Opus 5.5). Its rules are based on an arcade game seen in
+11 December 2026 with an AI coding assistant. Its rules are based on an arcade game seen in
 [this video](https://www.youtube.com/shorts/4LDLyEFs5G0). The code, characters and art are original.
 
 Candy Run (`src/games/candy-run/`, `games/candy-run/` and `tests/candyRun.test.ts`) was written on
-11 December 2026 with Claude Code (Claude Opus 5.5). Its rules are based on the run-and-freeze and
+11 December 2026 with an AI coding assistant. Its rules are based on the run-and-freeze and
 pose-wall levels in [this video](https://www.youtube.com/shorts/JiPziMPJHJg). The code, the bear,
 the sweets and all other art are original.
 
 Rhythm Boxing (`src/games/boxing/`, `games/boxing/`, `src/games/shared/camera.ts`,
 `src/games/shared/bodyCamera.ts` and `tests/boxing.test.ts`) was written on 11 December 2026 with
-Claude Code (Claude Opus 5.5) as a separate project, then copied into this site the same night.
+an AI coding assistant as a separate project, then copied into this site the same night.
 Apart from MediaPipe it uses no outside code, music or images: the beat is synthesized in the
 browser, spoken cues use only voices built into the device, and the ring, pads and demo figure
 are drawn in code.
 
 Ridge Run (`src/games/ridge-run/`, `games/ridge-run/`, `tests/ridgeRun.test.ts` and
-`tests/ridgeRunMoves.test.ts`) was written on 11 December 2026 with Claude Code (Claude Opus 5.5) as a
+`tests/ridgeRunMoves.test.ts`) was written on 11 December 2026 with an AI coding assistant as a
 separate project, then copied into this site the same night, where it uses the site's shared camera,
 sound and calorie code. Apart from MediaPipe and three.js it uses no outside code, models, music or
 images: the world, obstacles and sounds are made in code.
@@ -61,17 +61,16 @@ The accounts, sign-in (Google, email and guest), first-time questions, Rep Bot, 
 records, the new matchmaking and match screens, and the redesign of every page (`server/accounts.ts`,
 `server/api.ts`, `server/google.ts`, `server/records.ts`, `server/db.ts`, `server/store.ts`, `src/app/`,
 `src/auth/`, `src/pages/`, `src/match/`, `tests/accounts.test.ts` and changes to the battle server,
-the game menus and their tests) were written on 11 December 2026 with Claude Code (Claude Opus 5.5).
+the game menus and their tests) were written on 11 December 2026 with an AI coding assistant.
 
 Calorie estimates, daily goals and the Health tab (`src/account/health.ts`, `src/pages/Health.tsx`,
 `src/health/`, `src/games/shared/calories.ts`, `tests/health.test.ts` and changes to the server, the
 first-time questions, Train, the match result and the cardio games) were written on 11 December 2026
-with Claude Code (Claude Opus 5.5). MET values are from the Compendium of Physical Activities, BMI
+with an AI coding assistant. MET values are from the Compendium of Physical Activities, BMI
 ranges from the WHO, and resting burn uses the published Mifflin–St Jeor equation. No code was copied.
 
 Skill programs, the pixel mentors Pip and Dex, the mentor and program screens, the demo leaderboard
 players and the redrawn phone-placement pictures (`src/programs/`, `src/mentors/`, `src/pages/Programs.tsx`,
 `src/pages/MentorPage.tsx`, `server/programs.ts`, `server/demo.ts`, `scripts/export-mentors.ts`,
-`tests/programs.test.ts` and `public/mentors/`) were written on 11 December 2026 with Claude Code
-(Claude Opus 5.5). The mentor sprites were drawn in code from written descriptions; no photo was used
+`tests/programs.test.ts` and `public/mentors/`) were written on 11 December 2026 with an AI coding assistant. The mentor sprites were drawn in code from written descriptions; no photo was used
 or bundled. The lesson content is an unreviewed template.
