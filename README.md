@@ -1,4 +1,4 @@
-# Rep Counter
+# Rep Battle
 
 Counts push-ups and squats from a phone or laptop camera, with a live skeleton and
 feedback on reps that didn't count. Two people can duel live from their own phones.
@@ -6,6 +6,8 @@ feedback on reps that didn't count. Two people can duel live from their own phon
 It tracks range of motion only. It does not judge whether form is correct or safe.
 
 ## Run
+
+Use Node 24 or newer with built-in SQLite.
 
     npm install
     npm run dev        # http://localhost:5173
@@ -16,18 +18,20 @@ It tracks range of motion only. It does not judge whether form is correct or saf
 The first `dev` or `build` downloads the 5.8 MB pose model from Google and checks it.
 After that the app serves every file itself.
 
-## Duels
+## Ranked and private matches
 
-1. Tap **Challenge a friend**, then **Create duel**. Your friend scans the QR code or types the code.
-2. Both start their cameras and hold the start position. The countdown starts by itself.
-3. Most full reps in 60 seconds wins. Both set reviews show at the end, with a rematch button.
+Open Battle and choose **Find match** on either exercise. Both players enable their
+camera and tap **Ready** within 20 seconds. Queue widening is a personal choice after
+30 seconds. Both players must accept the rating gap. A dropped connection has five
+seconds to rejoin, bounded by the match end. Ready timeouts, 0–0 scores and failed
+reconnects do not award ratings. **Private match** uses a six-character invite code
+and the same 30-second clock. Private rooms and practice are unranked.
 
-`vite` and `vite preview` run the duel server on the same port as the app, so one ngrok
-address covers everything. If you open the app on localhost while ngrok is running, the QR
-code uses the ngrok address. For shorter rounds: `DUEL_SECONDS=30 npm run preview`.
-
-A dropped phone has 20 seconds to come back and keeps its score. Duels live in memory, so
-restarting the server ends them.
+Guest credentials are issued by the server and saved in the browser. Clearing site
+data creates a fresh identity. Keep one Node process and a writable persistent
+volume for SQLite. The default database is `.rep-battle.sqlite`, with an optional
+`BATTLE_DB` path. Queues and live rooms are in memory. A server restart drops
+unfinished matches. Completed scores, both ratings and match counts are durable.
 
 ## Camera placement
 
@@ -44,9 +48,9 @@ work. With ngrok set up, run `npm run build`, `npm run preview`, then `ngrok htt
 in another terminal and open the `https://` address it prints. Anyone with that address
 can open the app while ngrok is running. Camera video still stays on each device.
 
-## 60-second test
+## Solo camera check
 
-1. Push-ups: start the camera and wait for **Ready**. Do 3 full reps and 1 shallow one. Expect **3**.
+1. Open **Practice** from the Push-up Battle card. Start the camera and wait for **Ready**. Do 3 full reps and 1 shallow one. Expect **3**.
 2. Squats: switch mode and wait for **Ready**. Do 3 full reps, then step out of frame
    halfway through a fourth. Expect **3** and **Tracking paused**.
 3. Tap **Stop camera**. The camera light should go off and a set review should appear.
@@ -64,7 +68,7 @@ can open the app while ngrok is running. Camera video still stays on each device
 ## Privacy
 
 Frames are processed on the device. Video is never recorded or uploaded, and the microphone
-is never requested. A duel sends only names, scores, readiness and the set review. MediaPipe tries to send usage metrics (not images) to Google; the
+is never requested. Ranked matches exchange guest authentication, readiness, rep IDs, accepted scores and ratings. MediaPipe tries to send usage metrics (not images) to Google; the
 `connect-src 'self'` rule in `index.html` blocks that. A blocked `odml.pa.googleapis.com`
 message in the console is expected.
 
@@ -76,3 +80,32 @@ message in the console is expected.
 - Hip comments need a side-on view with your feet visible.
 - Hip comments on push-ups are rough hints and never change the count.
 - Keep the page visible. Browsers pause hidden tabs, which drops the rep in progress.
+
+## Phase 2 screen and match sketch
+
+First launch collects a guest display name and training level, then opens Battle.
+Battle offers ranked push-ups and squats, solo practice, and an unranked invite.
+Battle displays the selected exercise leaderboard and your rank below the heading.
+The bottom bar links Battle, Games, and Profile. Saving a guest profile locks its
+display name and training level.
+
+Find match → same-exercise queue → camera and Ready → three-second countdown
+→ thirty-second match → result. The queue offers range choices after thirty
+seconds. Ready timeout cancels the match. A lost connection has a short grace
+period inside the running clock. A failed reconnect or a 0–0 finish is no contest.
+
+## Two-phone acceptance test
+
+1. Open the same trusted HTTPS preview on both phones. Use separate browser storage
+   on each phone. Create two guest profiles and check that both exercise cards start at 500.
+2. Choose **Find match** on Push-up Battle on both phones. Enable both cameras and
+   tap **Ready**. After the three-second countdown, complete different numbers of full
+   reps. Check both phones show the same scores at the buzzer.
+3. For two fresh profiles, a win gives 516 and a loss gives 484. Check both rows on
+   the Push-ups leaderboard. Open Squats and verify that both profiles are still unranked.
+4. Repeat with Squat Battle. A side-on camera view should include the whole body.
+   Check the Squats leaderboard and revisit Push-ups to verify its earlier result.
+
+The server validates match membership, timing, duplicate IDs and the minimum 350 ms
+between accepted reps. A client supplies its own camera events, so validation is demo-grade.
+# rep-battle
