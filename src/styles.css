@@ -1,0 +1,464 @@
+:root {
+  --ink: #15171a;
+  --raised: #24272c;
+  --line: #3a3e45;
+  --text: #f5f5f2;
+  --muted: #b3b7be;
+  --plate: #ffd21f;
+  --miss: #ff9b85;
+  color-scheme: dark;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.4;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  background: var(--ink);
+  color: var(--text);
+}
+
+button {
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--plate);
+  outline-offset: 2px;
+}
+
+.app {
+  display: grid;
+  gap: 12px;
+  max-width: 720px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  align-content: start;
+}
+
+.modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.modes button[aria-pressed='true'] {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--ink);
+}
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  height: min(48dvh, 100vw);
+  min-height: 220px;
+  border-radius: 14px;
+  background: #000;
+}
+
+/* Video and canvas fill the same box with the same fit, and the mirror is on
+   their parent, so the skeleton cannot drift from the picture. "contain" shows
+   the full frame: what you see is what the model sees. */
+.feed,
+.feed video,
+.feed canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.feed video,
+.feed canvas {
+  object-fit: contain;
+}
+
+.feed.mirrored {
+  transform: scaleX(-1);
+}
+
+.stage:not(.live) .feed {
+  visibility: hidden;
+}
+
+.placement {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 20px;
+  background: var(--raised);
+  text-align: center;
+}
+
+.placement p {
+  max-width: 36ch;
+  color: var(--muted);
+}
+
+.placement svg {
+  width: min(240px, 70%);
+  fill: none;
+  stroke: var(--plate);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.placement .floor {
+  stroke: var(--line);
+  stroke-width: 3;
+}
+
+.panel {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.score {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.count {
+  min-width: 1.15ch;
+  font-size: clamp(6rem, 30vw, 10rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+}
+
+.status {
+  display: grid;
+  gap: 4px;
+  min-height: 5.5rem;
+  align-content: center;
+}
+
+.status strong {
+  font-size: clamp(1.4rem, 6vw, 2rem);
+  line-height: 1.1;
+}
+
+.status span,
+.angle,
+.fine {
+  color: var(--muted);
+}
+
+.note {
+  min-height: 3.6rem;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--raised);
+}
+
+.note.missed {
+  color: var(--miss);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.controls button {
+  flex: 1 1 auto;
+}
+
+.controls .primary {
+  flex-grow: 2;
+  border-color: var(--plate);
+  background: var(--plate);
+  color: var(--ink);
+}
+
+.angle {
+  font-variant-numeric: tabular-nums;
+}
+
+.review {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.review h2 {
+  font-size: 1.1rem;
+}
+
+.review ul {
+  padding-left: 1.2em;
+}
+
+.fine {
+  font-size: 0.85rem;
+}
+
+.controls .wide {
+  flex-basis: 100%;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.duel-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  font-weight: 600;
+}
+
+.clock {
+  font-size: 2.4rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.board > div {
+  display: grid;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: var(--raised);
+}
+
+.board > .set {
+  border-color: #3ddc73;
+}
+
+.board .name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board output {
+  font-size: clamp(4rem, 20vw, 7rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.player-note {
+  min-height: 1.4em;
+  color: var(--muted);
+}
+
+.panel > .status {
+  min-height: 4rem;
+}
+
+.countdown,
+.invite {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+}
+
+.countdown {
+  background: rgb(0 0 0 / 0.45);
+  font-size: min(40vw, 40dvh);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.invite {
+  gap: 10px;
+  padding: 16px;
+  background: var(--raised);
+}
+
+.qr {
+  width: min(58vw, 30dvh);
+  border-radius: 8px;
+}
+
+.local-only {
+  max-width: 38ch;
+  text-align: center;
+}
+
+.local-only code {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--ink);
+  white-space: nowrap;
+}
+
+.invite .code {
+  font-size: 1.8rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 1;
+}
+
+.lobby {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 440px;
+  margin: 16px auto 0;
+}
+
+.lobby h1 {
+  font-size: 1.8rem;
+  line-height: 1.15;
+}
+
+.lobby p {
+  color: var(--muted);
+}
+
+.lobby .problem {
+  color: var(--miss);
+}
+
+.lobby form,
+.lobby label {
+  display: grid;
+  gap: 8px;
+}
+
+.lobby form {
+  gap: 12px;
+}
+
+.lobby label {
+  font-weight: 600;
+}
+
+.lobby .primary {
+  border-color: var(--plate);
+  background: var(--plate);
+  color: var(--ink);
+}
+
+.lobby .by-code {
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+
+input::placeholder {
+  color: var(--muted);
+}
+
+input:focus-visible {
+  outline: 3px solid var(--plate);
+  outline-offset: 1px;
+}
+
+.reviews {
+  display: grid;
+  gap: 8px;
+}
+
+/* Phone on its side, and laptops: picture left, numbers right. */
+@media (orientation: landscape) and (min-width: 640px) {
+  .app {
+    grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr);
+    grid-template-rows: auto 1fr;
+    max-width: 1280px;
+  }
+
+  .stage {
+    grid-row: 1 / span 2;
+    height: calc(100dvh - 28px);
+    min-height: 0;
+  }
+
+  .modes,
+  .duel-bar {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .app:has(.lobby) {
+    grid-template-columns: minmax(0, 440px);
+    justify-content: center;
+  }
+
+  .app:has(.lobby) .modes,
+  .lobby {
+    grid-column: 1;
+  }
+
+  .board output {
+    font-size: clamp(3.5rem, 9vw, 8rem);
+  }
+
+  .qr {
+    width: min(40vw, 56dvh);
+  }
+
+  .panel {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .score {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .count {
+    font-size: clamp(5rem, 24dvh, 13rem);
+  }
+}
