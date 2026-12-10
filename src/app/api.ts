@@ -1,5 +1,8 @@
+import type { HealthSummary } from '../account/health'
 import type { Me, RecordSummary } from '../account/types'
 import type { Exercise } from '../engine/types'
+import type { MentorId } from '../mentors/sprites'
+import type { DrillLog, Enrollment, ProgramId } from '../programs/curriculum'
 
 export class ApiError extends Error {
   constructor(readonly status: number, message: string) { super(message) }
@@ -33,3 +36,12 @@ export const getRecords = (exercise: Exercise) =>
 /** Saves a finished set. keepalive lets it finish while the page closes. */
 export const saveSet = (set: { key: string; exercise: Exercise; reps: number; seconds: number }) =>
   api<{ records: RecordSummary }>('/api/sets', { ...set, tz: tz() }, { keepalive: true }).then((r) => r.records)
+
+export const getHealth = () => api<{ health: HealthSummary }>(`/api/health?tz=${tz()}`).then((r) => r.health)
+
+export type ProgramReply = { enrollment: Enrollment | null; logs: DrillLog[]; saved?: boolean }
+export const getPrograms = () => api<{ enrollments: Enrollment[] }>('/api/programs').then((r) => r.enrollments)
+export const getProgram = (id: ProgramId) => api<ProgramReply>(`/api/programs/${id}`)
+export const programAction = (id: ProgramId, action: 'enroll' | 'log' | 'schedule' | 'leave', body: unknown = {}) =>
+  api<ProgramReply>(`/api/programs/${id}/${action}`, body, { keepalive: action === 'log' })
+export const setMentor = (mentor: MentorId) => api<UserReply>('/api/mentor', { mentor })

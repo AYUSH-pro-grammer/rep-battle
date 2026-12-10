@@ -15,7 +15,8 @@ export type Range = 100 | 500 | 'any'
 export type Rating = { elo: number; matches: number }
 export type Look = { name: string; avatar: string | null; color: number }
 export type Profile = Look & { level: Level; ratings: Record<Exercise, Rating> }
-export type Row = Rating & Look & { rank: number }
+/** best is the player's best set of this exercise, in reps. */
+export type Row = Rating & Look & { rank: number; best?: number | null }
 export type Board = { exercise: Exercise; rows: Row[]; yours: Row | null }
 export type Search = { exercise: Exercise; since: number; range: Range }
 export type Phase = 'waiting' | 'ready' | 'countdown' | 'live' | 'result' | 'cancelled' | 'no-contest'

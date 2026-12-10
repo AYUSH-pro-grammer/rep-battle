@@ -2,21 +2,23 @@ import type { ReactNode } from 'react'
 import type { Me } from '../account/types'
 import { Brand } from '../auth/Welcome'
 import { Avatar } from './Avatar'
-import { Bolt, Dumbbell, Gamepad, User } from './icons'
+import { Bolt, Dumbbell, Gamepad, Heart, User } from './icons'
 import { Link } from './router'
 
 export const TABS = [
   { name: 'Battle', path: '/', Icon: Bolt },
   { name: 'Train', path: '/train', Icon: Dumbbell },
   { name: 'Games', path: '/games', Icon: Gamepad },
+  { name: 'Health', path: '/health', Icon: Heart },
   { name: 'Profile', path: '/profile', Icon: User },
 ] as const
 export type Tab = typeof TABS[number]['name']
 
 export function tabFor(path: string): Tab {
-  if (path.startsWith('/train') || path.startsWith('/practice')) return 'Train'
+  if (path.startsWith('/train') || path.startsWith('/practice') || path.startsWith('/programs')) return 'Train'
   if (path.startsWith('/games')) return 'Games'
-  if (path.startsWith('/profile')) return 'Profile'
+  if (path.startsWith('/health')) return 'Health'
+  if (path.startsWith('/profile') || path.startsWith('/mentor')) return 'Profile'
   return 'Battle'
 }
 

@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite'
 
-const VERSION = 1
+const VERSION = 3
 
 /** Opens the database and brings its tables up to date. */
 export function openDatabase(path: string): DatabaseSync {
@@ -23,6 +23,72 @@ function migrate(db: DatabaseSync) {
   db.exec('PRAGMA foreign_keys = OFF')
   db.exec('BEGIN IMMEDIATE')
   try {
+    if (version < 1) createFirstVersion(db)
+    if (version < 2) {
+      db.exec(`
+        ALTER TABLE users ADD COLUMN body TEXT;
+        ALTER TABLE users ADD COLUMN goals TEXT;
+        CREATE TABLE activities (
+          id INTEGER PRIMARY KEY,
+          user TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          key TEXT NOT NULL,
+          game TEXT NOT NULL,
+          seconds INTEGER NOT NULL,
+          at INTEGER NOT NULL,
+          UNIQUE (user, key)
+        );
+        CREATE INDEX activities_user ON activities(user, game, at);
+      `)
+    }
+    if (version < 3) {
+      db.exec(`
+        ALTER TABLE users ADD COLUMN mentor TEXT;
+        CREATE TABLE enrollments (
+          user TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          program TEXT NOT NULL,
+          version INTEGER NOT NULL,
+          assessment TEXT NOT NULL,
+          placement TEXT NOT NULL,
+          drill TEXT NOT NULL,
+          easier INTEGER NOT NULL DEFAULT 0,
+          paused_from TEXT,
+          sessions INTEGER NOT NULL DEFAULT 0,
+          last_feeling TEXT,
+          reason TEXT,
+          started_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          PRIMARY KEY (user, program)
+        );
+        CREATE TABLE drill_logs (
+          id INTEGER PRIMARY KEY,
+          user TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          program TEXT NOT NULL,
+          key TEXT NOT NULL,
+          drill TEXT NOT NULL,
+          easier INTEGER NOT NULL,
+          sets TEXT NOT NULL,
+          feeling TEXT NOT NULL,
+          choice TEXT NOT NULL,
+          next_drill TEXT NOT NULL,
+          next_easier INTEGER NOT NULL,
+          reason TEXT NOT NULL,
+          at INTEGER NOT NULL,
+          UNIQUE (user, key)
+        );
+        CREATE INDEX drill_logs_user ON drill_logs(user, program, at);
+      `)
+    }
+    db.exec(`PRAGMA user_version = ${VERSION}`)
+    db.exec('COMMIT')
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
+}
+
+/** Version 1: accounts, sessions, photos, sets and ratings. */
+function createFirstVersion(db: DatabaseSync) {
+  {
     const existing = tables(db)
     db.exec(`
       CREATE TABLE users (
@@ -87,10 +153,5 @@ function migrate(db: DatabaseSync) {
         WHERE player IN (SELECT id FROM users)`)
       db.exec('DROP TABLE ratings_old')
     }
-    db.exec(`PRAGMA user_version = ${VERSION}`)
-    db.exec('COMMIT')
-  } catch (error) {
-    db.exec('ROLLBACK')
-    throw error
   }
 }

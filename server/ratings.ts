@@ -35,11 +35,13 @@ export class Ratings {
 
   board(id: string, exercise: Exercise): Board {
     const ranked = `SELECT name, elo, matches, player, color, avatar_version,
+      (SELECT MAX(reps) FROM sets WHERE sets.user = player AND sets.exercise = ratings.exercise) AS best,
       ROW_NUMBER() OVER (ORDER BY elo DESC, player ASC) AS rank
       FROM ratings JOIN users ON player = users.id WHERE exercise = ? AND matches > 0`
     const toRow = (row: Record<string, unknown>): Row => ({
       rank: Number(row.rank), name: String(row.name ?? 'Player'), elo: Number(row.elo), matches: Number(row.matches),
       color: Number(row.color), avatar: avatarUrl(String(row.player), Number(row.avatar_version)),
+      best: row.best == null ? null : Number(row.best),
     })
     const rows = this.db.prepare(`SELECT * FROM (${ranked}) ORDER BY rank LIMIT 20`).all(exercise).map(toRow)
     const yours = this.db.prepare(`SELECT * FROM (${ranked}) WHERE player = ?`).get(exercise, id)

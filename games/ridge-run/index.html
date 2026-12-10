@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f2eddc" />
+    <!-- The page may only connect to its own server, so camera pictures and
+         MediaPipe usage data never leave this machine. -->
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self'" />
+    <title>Ridge Run</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d3a2e'/%3E%3Cpath d='M7 25 13.5 7h5L25 25h-4.5l-4.5-13-4.5 13Z' fill='%23c9f04f'/%3E%3C/svg%3E" />
+  </head>
+  <body data-state="menu">
+    <canvas id="world" aria-hidden="true"></canvas>
+    <div id="flash" aria-hidden="true"></div>
+    <p id="announce" class="sr-only" role="status"></p>
+
+    <header id="hud" hidden>
+      <div class="chip score">
+        <span id="score" class="big">0</span>
+        <span class="sub"><span id="dist">0 m</span><span class="dot"></span><span id="orbs">0 orbs</span></span>
+      </div>
+      <div class="hud-right">
+        <ol id="lives" class="chip" aria-label="Lives"></ol>
+        <button id="mute" class="chip-button" type="button" aria-pressed="false">Mute</button>
+        <button id="pause" class="chip-button" type="button">Pause</button>
+      </div>
+    </header>
+
+    <figure id="selfview" hidden>
+      <div class="frame">
+        <video id="video" playsinline muted></video>
+        <canvas id="overlay" aria-hidden="true"></canvas>
+      </div>
+      <figcaption>
+        <ol id="lanes" aria-label="Your lane"><li></li><li></li><li></li></ol>
+        <span id="pose">Standing</span>
+      </figcaption>
+    </figure>
+
+    <div id="cue" hidden><span id="cue-mark" aria-hidden="true"></span><span id="cue-text"></span></div>
+    <div id="count" aria-live="assertive" hidden></div>
+
+    <section id="menu" class="panel">
+      <a class="back" href="/games">Back to Games</a>
+      <p class="kicker">A camera runner</p>
+      <h1>Ridge Run</h1>
+      <p class="lead">Run the ridge from your own eyes. Your body is the controller.</p>
+      <ul class="moves">
+        <li>
+          <span class="swatch block" aria-hidden="true"></span>
+          <span><span class="move">Step left or right</span><span class="what">to change lane around dark blocks</span></span>
+        </li>
+        <li>
+          <span class="swatch hurdle" aria-hidden="true"></span>
+          <span><span class="move">Jump</span><span class="what">over lime hurdles</span></span>
+        </li>
+        <li>
+          <span class="swatch beam" aria-hidden="true"></span>
+          <span><span class="move">Squat</span><span class="what">under coral beams</span></span>
+        </li>
+      </ul>
+      <p id="error" role="alert" hidden></p>
+      <div class="actions">
+        <button id="play-camera" class="primary" type="button">Play with camera</button>
+        <button id="play-keys" type="button">Play with keys</button>
+      </div>
+      <p class="note"><span id="best"></span>Clear about two metres around you. Stop if anything hurts. Video stays on this device.</p>
+    </section>
+
+    <section id="loading" class="panel small" role="status" hidden>
+      <h2>Starting the camera</h2>
+      <p>Allow camera access if your browser asks. The first start takes a few seconds.</p>
+      <div class="actions"><button id="cancel" type="button">Cancel</button></div>
+    </section>
+
+    <section id="calibrate" class="panel wide" hidden>
+      <div id="slot"></div>
+      <h2 id="cal-title">Stand in the middle</h2>
+      <p id="cal-hint">Face the screen and hold still.</p>
+      <div class="bar" aria-hidden="true"><span id="cal-bar"></span></div>
+      <div class="actions"><button id="cal-back" type="button">Back</button></div>
+    </section>
+
+    <section id="paused" class="panel small" hidden>
+      <h2 id="paused-title">Paused</h2>
+      <p id="paused-text"></p>
+      <div class="actions">
+        <button id="resume" class="primary" type="button">Resume</button>
+        <button id="recal" type="button">Stand again</button>
+        <button id="quit" type="button">Quit run</button>
+      </div>
+    </section>
+
+    <section id="summary" class="panel" hidden>
+      <p class="kicker" id="summary-kicker">Run over</p>
+      <h1 id="summary-title"></h1>
+      <p id="summary-text"></p>
+      <dl id="stats"></dl>
+      <div class="actions">
+        <button id="again" class="primary" type="button">Run again</button>
+        <button id="to-menu" type="button">Menu</button>
+      </div>
+    </section>
+
+    <script type="module" src="/src/games/ridge-run/main.ts"></script>
+  </body>
+</html>

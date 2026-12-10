@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import type { RecordSummary } from '../account/types'
+import { formatKcal, repsKcal, weightFor } from '../account/health'
+import type { Me, RecordSummary } from '../account/types'
 import { getRecords, saveSet } from '../app/api'
+import { ChevronRight } from '../app/icons'
+import { Link } from '../app/router'
+import { MentorPortrait } from '../mentors/Mentor'
+import { MENTORS } from '../mentors/mentors'
 import { Camera, Flame, Flip, Medal, Trophy } from '../app/icons'
 import { navigate } from '../app/router'
 import { clearSkeleton, drawSkeleton } from '../camera/drawSkeleton'
@@ -19,7 +24,8 @@ type Finished = { reps: number; review: ReturnType<typeof reviewSet>; best: bool
 
 export const trainPath = (exercise: Exercise) => (exercise === 'pushup' ? '/train' : '/train/squats')
 
-export function Train({ exercise, onSaved }: { exercise: Exercise; onSaved: (text: string) => void }) {
+export function Train({ exercise, me, onSaved }: { exercise: Exercise; me: Me; onSaved: (text: string) => void }) {
+  const kg = weightFor(me.body)
   const video = useRef<HTMLVideoElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const session = useRef<CameraSession | null>(null)
@@ -163,6 +169,15 @@ export function Train({ exercise, onSaved }: { exercise: Exercise; onSaved: (tex
       </div>
     </header>
 
+    <Link to="/programs" className="card program-banner">
+      {me.mentor ? <MentorPortrait mentor={me.mentor} size={48} /> : <span className="duo"><MentorPortrait mentor="pip" size={40} /><MentorPortrait mentor="dex" size={40} /></span>}
+      <span className="stack" style={{ gap: 2, flex: 1 }}>
+        <span>Programs: learn a handstand, or build push-up consistency</span>
+        <span className="small muted">Guided lessons that start where you are{me.mentor ? `, with ${MENTORS[me.mentor].name}` : ', with Pip or Dex'}.</span>
+      </span>
+      <ChevronRight />
+    </Link>
+
     <div className="train-grid">
       <div className="train">
         <section className={`stage ${on ? 'live' : ''}`} aria-label="Camera">
@@ -199,6 +214,7 @@ export function Train({ exercise, onSaved }: { exercise: Exercise; onSaved: (tex
               <span className="hint">{status.hint}</span>
             </div>
           </div>
+          {out.count > 0 && <p className="kcal-line"><Flame /> About <span className="num">{formatKcal(repsKcal(exercise, out.count, kg))}</span> kcal this set</p>}
           {on && <p className={`feedback ${note && !note.counted ? 'missed' : ''}`} aria-live="polite">
             {note?.text ?? 'Feedback on each rep shows up here.'}</p>}
           <div className="actions">
@@ -218,13 +234,14 @@ export function Train({ exercise, onSaved }: { exercise: Exercise; onSaved: (tex
           <p className="muted small">
             {finished.review.counted} counted, {finished.review.notCounted} not counted
             {finished.review.averageSeconds !== null && `, ${finished.review.averageSeconds.toFixed(1)} s per rep`}
+            {`, about ${formatKcal(repsKcal(exercise, finished.reps, kg))} kcal`}
           </p>
           {finished.review.tips.length > 0
             ? <ul className="review-list">{finished.review.tips.map((tip) => <li key={tip}>{tip}</li>)}</ul>
             : <p className="small muted">Every attempt reached full range.</p>}
         </section>}
 
-        <Records records={records} label={label} />
+        <Records records={records} label={label} goal={me.goals[exercise]} />
         <p className="fine" style={{ textAlign: 'left' }}>
           Tracks range of motion only. It can’t tell whether your form is correct or safe. Video stays on this device.
         </p>
@@ -233,7 +250,7 @@ export function Train({ exercise, onSaved }: { exercise: Exercise; onSaved: (tex
   </main>
 }
 
-export function Records({ records, label }: { records: RecordSummary | null; label: string }) {
+export function Records({ records, label, goal }: { records: RecordSummary | null; label: string; goal?: number }) {
   const most = Math.max(1, ...(records?.week.map((d) => d.reps) ?? [1]))
   const offset = new Date().getTimezoneOffset() * 60_000
   const weekday = (day: number) => new Date(day * 86_400_000 + offset + 12 * 3_600_000)
@@ -249,6 +266,16 @@ export function Records({ records, label }: { records: RecordSummary | null; lab
       <Stat label="Best set" value={records?.best?.reps} />
       <Stat label="All time" value={records?.total} />
     </div>
+    {goal !== undefined && goal > 0 && records && <div className="goal-row">
+      <div className="goal-text">
+        <span className="small">Today’s goal</span>
+        <span className="num muted small">{records.today} / {goal}{records.today >= goal ? ' · done' : ''}</span>
+      </div>
+      <div className={`meter ${records.today >= goal ? 'done' : ''}`} role="progressbar" aria-label="Today’s goal"
+        aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(records.today, goal)}>
+        <span style={{ width: `${Math.min(1, records.today / goal) * 100}%` }} />
+      </div>
+    </div>}
     <div className="week" aria-label="Reps in the last seven days">
       {(records?.week ?? Array.from({ length: 7 }, (_, i) => ({ day: i, reps: 0 }))).map((d) =>
         <div key={d.day} className={`bar ${d.reps ? 'on' : ''} ${d.day === today ? 'today' : ''}`}
@@ -263,17 +290,43 @@ export function Records({ records, label }: { records: RecordSummary | null; lab
   </section>
 }
 
-/** Where to put the phone, drawn side-on. */
+/** Where to put the phone, drawn side-on: the phone, what its camera sees, and the player. */
 function Placement({ exercise }: { exercise: Exercise }) {
-  return <svg className="sketch" viewBox="0 0 240 120" aria-hidden="true">
-    <path className="floor" d="M8 106H232" />
-    <rect x="14" y="76" width="16" height="28" rx="3" style={{ strokeWidth: 3 }} />
-    {exercise === 'pushup' ? <>
-      <circle cx="74" cy="52" r="9" />
-      <path d="M86 60 L152 74 L214 100 M86 60 L88 82 L86 104" />
-    </> : <>
-      <circle cx="132" cy="18" r="9" />
-      <path d="M128 31 L116 62 L148 68 L138 104 L152 104 M126 38 L152 46 L170 42" />
-    </>}
+  const push = exercise === 'pushup'
+  return <svg className="placement-art" viewBox="0 0 240 124" aria-hidden="true">
+    <defs>
+      <linearGradient id={`view-${exercise}`} x1="0" x2="1">
+        <stop offset="0" stopColor="#c9f04f" stopOpacity=".55" /><stop offset="1" stopColor="#c9f04f" stopOpacity=".08" />
+      </linearGradient>
+    </defs>
+    <ellipse cx={push ? 136 : 150} cy="108" rx={push ? 86 : 34} ry="4" className="shadow" />
+    <path d="M6 108H234" className="ground" />
+    {/* What the camera sees. */}
+    <path d={push ? 'M27 86 L226 44 L226 108 L27 92Z' : 'M27 84 L196 6 L196 108 L27 90Z'} fill={`url(#view-${exercise})`} />
+    {/* The phone, propped up and facing the player. */}
+    <path d="M14 108 L22 108 L30 98" className="stand" />
+    <rect x="18" y="70" width="14" height="30" rx="3.5" className="phone" />
+    <rect x="20.5" y="73.5" width="9" height="21" rx="1.5" className="screen" />
+    <circle cx="25" cy="88" r="2.2" className="lens" />
+    {push ? <g className="figure">
+      {/* Far arm and leg, a shade lighter, then the near side. */}
+      <path d="M84 70 L80 105" className="limb far" />
+      <path d="M150 80 L210 101" className="limb far" />
+      <path d="M78 69 L150 81" className="torso" />
+      <path d="M150 81 L214 102 L222 106" className="limb" />
+      <path d="M78 70 L74 106" className="limb" />
+      <path d="M68 106 H82" className="hand" />
+      <circle cx="62" cy="64" r="9" className="head" />
+      <path d="M57 58 a9 9 0 0 1 13 -1" className="hair" />
+    </g> : <g className="figure">
+      <path d="M160 70 L134 76 L142 104" className="limb far" />
+      <path d="M146 40 L110 50" className="limb far" />
+      <path d="M144 38 L166 70" className="torso" />
+      <path d="M166 71 L138 79 L146 105 L132 106" className="limb" />
+      <path d="M145 44 L108 56" className="limb" />
+      <circle cx="138" cy="26" r="9" className="head" />
+      <path d="M131 21 a9 9 0 0 1 14 -2" className="hair" />
+    </g>}
+    <text x={push ? 132 : 112} y="121" className="label">{push ? 'Side-on, about 1.5 m away' : '2 to 3 m away, whole body in view'}</text>
   </svg>
 }

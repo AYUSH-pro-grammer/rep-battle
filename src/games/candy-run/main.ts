@@ -1,3 +1,4 @@
+import { reportCalories } from '../shared/calories'
 import { drawSkeleton } from '../../camera/drawSkeleton'
 import { CameraError } from '../../camera/errors'
 import { CameraSession, type CameraFrame } from '../../camera/session'
@@ -308,6 +309,7 @@ function finish(): void {
       return row
     }),
   )
+  reportCalories('candy-run', run.mode.time - run.clock, input === 'camera')
   show('summary')
 }
 

@@ -8,8 +8,14 @@ import type { Exercise } from '../engine/types'
 import { MatchScreen } from '../match/MatchScreen'
 import { Matchmaking } from '../match/Matchmaking'
 import { Games } from '../pages/Games'
+import { Health } from '../pages/Health'
 import { Home } from '../pages/Home'
 import { Profile } from '../pages/Profile'
+import { MentorPage } from '../pages/MentorPage'
+import { ProgramDetail, Programs } from '../pages/Programs'
+import { isProgram } from '../programs/curriculum'
+import { ProgramSession } from '../programs/Session'
+import { ProgramSetup } from '../programs/Setup'
 import { Train } from '../pages/Train'
 import { api, type UserReply } from './api'
 import { Bolt, Check, Close } from './icons'
@@ -104,15 +110,22 @@ function SignedIn({ me, google, setMe }: { me: Me; google: string | null; setMe:
   if (editing) {
     screen = <Onboarding me={view} onCancel={() => setEditing(false)}
       onDone={(user) => { setMe(user); setEditing(false); setToast('Answers saved') }} />
+  } else if (/^\/programs\/[a-z]+\/start$/.test(path) && isProgram(path.split('/')[2])) {
+    screen = <ProgramSetup key={path} id={path.split('/')[2] as 'handstand'} me={view} onUser={setMe} />
   } else if (match) {
     screen = <MatchScreen me={view} battle={battle} match={match} range={range} />
   } else if (search) {
     screen = <Matchmaking me={view} battle={battle} search={search} onRange={setRange} />
   } else {
     let page
-    if (path === '/train' || path === '/practice/pushup') page = <Train key="pushup" exercise="pushup" onSaved={setToast} />
-    else if (path === '/train/squats' || path === '/practice/squats') page = <Train key="squat" exercise="squat" onSaved={setToast} />
-    else if (path === '/games') page = <Games />
+    if (path === '/train' || path === '/practice/pushup') page = <Train key="pushup" exercise="pushup" me={view} onSaved={setToast} />
+    else if (path === '/train/squats' || path === '/practice/squats') page = <Train key="squat" exercise="squat" me={view} onSaved={setToast} />
+    else if (path === '/games') page = <Games me={view} />
+    else if (path === '/programs') page = <Programs me={view} />
+    else if (/^\/programs\/[a-z]+$/.test(path) && isProgram(path.split('/')[2])) page = <ProgramDetail key={path} id={path.split('/')[2] as 'handstand'} me={view} onToast={setToast} />
+    else if (/^\/programs\/[a-z]+\/session$/.test(path) && isProgram(path.split('/')[2])) page = <ProgramSession key={path} id={path.split('/')[2] as 'handstand'} me={view} />
+    else if (path === '/mentor') page = <MentorPage me={view} onUser={setMe} onToast={setToast} />
+    else if (path === '/health') page = <Health me={view} onUser={setMe} onToast={setToast} />
     else if (path === '/profile') {
       page = <Profile me={view} google={google} onUser={setMe} onEditAnswers={() => setEditing(true)} onToast={setToast} />
     } else page = <Home me={view} battle={battle} exercise={exercise} setExercise={setExercise} range={range} setRange={setRange} />

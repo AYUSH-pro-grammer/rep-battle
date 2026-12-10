@@ -1,5 +1,7 @@
 import { LEVELS, type Level, type Rating } from '../battle/protocol.ts'
 import type { Exercise } from '../engine/types.ts'
+import type { Body, Goals } from './health.ts'
+import type { MentorId } from '../mentors/sprites.ts'
 
 export type Kind = 'guest' | 'email' | 'google'
 
@@ -60,6 +62,10 @@ export type Me = {
   onboarded: boolean
   hasPassword: boolean
   ratings: Record<Exercise, Rating>
+  /** Null until answered; each detail inside may be null too. */
+  body: Body | null
+  goals: Goals
+  mentor: MentorId | null
 }
 
 export type DaySummary = { day: number; reps: number }

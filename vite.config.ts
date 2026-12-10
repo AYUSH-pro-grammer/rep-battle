@@ -12,12 +12,17 @@ export default defineConfig({
   plugins: [react(), duelServer()],
   // Each game is its own page, apart from the React app.
   build: {
+    // The licenses of every bundled package (React, three.js and others), served at /licenses.md.
+    license: { fileName: 'licenses.md' },
+    // three.js makes Ridge Run's page large, and only that page loads it.
+    chunkSizeWarningLimit: 700,
     rolldownOptions: {
       input: {
         app: page('./index.html'),
         volleyball: page('./games/volleyball/index.html'),
         candyRun: page('./games/candy-run/index.html'),
         boxing: page('./games/boxing/index.html'),
+        ridgeRun: page('./games/ridge-run/index.html'),
       },
     },
   },

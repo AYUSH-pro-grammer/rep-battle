@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { formatKcal, repsKcal, weightFor } from '../account/health'
 import type { Me } from '../account/types'
 import { api } from '../app/api'
 import { Avatar } from '../app/Avatar'
@@ -137,7 +138,7 @@ function Result({ me, match, battle, range }: { me: Me; match: MatchView; battle
       {!match.ranked && match.phase === 'result' && <p className="muted small">
         {match.bot ? 'Rep Bot races are just for practice. Your rating stays the same.' : 'Friendly matches don’t change your rating.'}</p>}
       {match.phase === 'result' && you.score > 0 && <p className="muted small">
-        {you.score} {match.exercise === 'pushup' ? (you.score === 1 ? 'push-up' : 'push-ups') : (you.score === 1 ? 'squat' : 'squats')} added to your records.</p>}
+        {you.score} {match.exercise === 'pushup' ? (you.score === 1 ? 'push-up' : 'push-ups') : (you.score === 1 ? 'squat' : 'squats')} added to your records, about {formatKcal(repsKcal(match.exercise, you.score, weightFor(me.body)))} kcal.</p>}
     </section>
     <div className="actions">
       {match.ranked && <button type="button" className="btn accent big" disabled={!battle.online}

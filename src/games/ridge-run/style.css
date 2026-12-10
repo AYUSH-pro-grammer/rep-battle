@@ -1,0 +1,184 @@
+/* One quiet, light design, with the colours of Rep Battle. Weights stay at 300 to 500; nothing is bold. */
+:root {
+  --bg: #f4f4ef;
+  --surface: #ffffff;
+  --surface-2: #efefe8;
+  --line: #e3e3db;
+  --line-strong: #cdcec5;
+  --ink: #17201c;
+  --ink-2: #4e5852;
+  --ink-3: #868d88;
+  --brand: #1d3a2e;
+  --brand-2: #284d3e;
+  --accent: #c9f04f;
+  --coral: #ff7a59;
+  --bad: #c4473b;
+  --glass: rgb(255 255 255 / 78%);
+  --shadow: 0 1px 2px rgb(23 32 28 / 6%), 0 12px 36px rgb(23 32 28 / 12%);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI Variable Display', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  color-scheme: light;
+  font-family: var(--font);
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; background: #f2eddc; }
+h1, h2 { font-family: var(--display); font-weight: 400; letter-spacing: -0.02em; line-height: 1.1; text-wrap: balance; }
+p { text-wrap: pretty; }
+ol, ul { list-style: none; }
+button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+#world { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+/* ---------- Panels ---------- */
+.panel {
+  position: fixed; left: 50%; top: 50%; translate: -50% -50%;
+  width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto;
+  padding: 28px; border-radius: 24px; background: var(--surface); box-shadow: var(--shadow);
+  animation: rise .35s var(--ease);
+}
+.panel.small { width: min(380px, calc(100vw - 32px)); }
+.panel.wide { width: min(520px, calc(100vw - 32px)); }
+@keyframes rise { from { opacity: 0; translate: -50% calc(-50% + 10px); } }
+.panel h1 { font-size: 40px; }
+.panel h2 { font-size: 24px; }
+.panel h2 + p, .panel h1 + p { margin-top: 8px; color: var(--ink-2); }
+.kicker { margin-bottom: 6px; color: var(--ink-3); font-size: 14px; font-weight: 500; }
+.lead { font-size: 17px; }
+.note { margin-top: 16px; color: var(--ink-3); font-size: 13px; }
+#best { display: block; margin-bottom: 4px; color: var(--ink-2); font-size: 14px; }
+#best:empty { display: none; }
+#error { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: #fbeae7; color: #8f2c22; font-size: 14px; }
+
+.moves { display: grid; gap: 2px; margin-top: 20px; border-top: 1px solid var(--line); }
+.moves li { display: flex; align-items: center; gap: 14px; padding: 12px 2px; border-bottom: 1px solid var(--line); }
+.moves .move { display: block; font-weight: 500; }
+.moves .what { display: block; color: var(--ink-2); font-size: 14px; }
+.swatch { flex: none; width: 36px; height: 36px; border-radius: 10px; position: relative; background: var(--surface-2); }
+.swatch::after { content: ''; position: absolute; left: 6px; right: 6px; border-radius: 3px; }
+.swatch.block::after { top: 6px; bottom: 6px; left: 10px; right: 10px; background: #24453a; box-shadow: inset 0 3px var(--accent); }
+.swatch.hurdle::after { bottom: 9px; height: 6px; background: var(--accent); box-shadow: 0 0 0 1px #b3d53f; }
+.swatch.beam::after { top: 8px; height: 8px; background: var(--coral); }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.actions button { flex: 1 1 auto; }
+.actions button, .chip-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 0 20px; border: 1px solid var(--line-strong); border-radius: 14px;
+  background: var(--surface); color: var(--ink); font-size: 15px; font-weight: 500; white-space: nowrap;
+  transition: background-color .15s, border-color .15s, transform .15s var(--ease);
+}
+.actions button:hover { background: #f8f8f4; border-color: #bfc1b7; }
+.actions button:active, .chip-button:active { transform: scale(.98); }
+.actions .primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+.actions .primary:hover { background: var(--brand-2); border-color: var(--brand-2); }
+
+/* ---------- Standing still to start ---------- */
+#slot { margin: -10px -10px 18px; }
+#slot:empty { display: none; }
+.bar { height: 6px; margin-top: 16px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.bar span { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--brand); transition: width .1s linear; }
+
+/* ---------- Your camera picture ---------- */
+#selfview {
+  position: fixed; top: max(14px, env(safe-area-inset-top)); left: 50%; translate: -50% 0;
+  width: clamp(150px, 19vw, 240px); margin: 0; padding: 5px; border-radius: 18px;
+  background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--shadow);
+}
+#slot #selfview { position: static; translate: none; width: 100%; padding: 0; border-radius: 16px; background: none; box-shadow: none; backdrop-filter: none; }
+.frame { position: relative; overflow: hidden; border-radius: 13px; background: #0e1512; aspect-ratio: 4 / 3; }
+#video { display: block; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+#overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
+#selfview figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 4px 2px; font-size: 13px; font-weight: 500; }
+/* Lanes and moves mean nothing until you have stood still once. */
+#slot figcaption { display: none; }
+#lanes { display: flex; gap: 3px; }
+#lanes li { width: 16px; height: 6px; border-radius: 99px; background: var(--line-strong); transition: background-color .12s; }
+#lanes li.on { background: var(--brand); }
+#pose { color: var(--ink-2); transition: color .12s; }
+#pose.jump { color: #5d7a10; }
+#pose.low { color: #c2502f; }
+#pose.lost { color: var(--bad); }
+
+/* ---------- Score bar ---------- */
+#hud {
+  position: fixed; inset: 0 0 auto; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
+  pointer-events: none; font-variant-numeric: tabular-nums;
+}
+.chip { padding: 10px 16px; border-radius: 16px; background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--shadow); }
+.score .big { display: block; font-family: var(--display); font-size: 34px; font-weight: 300; line-height: 1; letter-spacing: -0.02em; }
+.score .sub { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: var(--ink-2); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.dot { width: 3px; height: 3px; border-radius: 50%; background: var(--ink-3); }
+.hud-right { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
+#lives { display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; }
+#lives li { width: 10px; height: 10px; border-radius: 50%; background: var(--coral); transition: background-color .2s, transform .2s var(--ease); }
+#lives li.gone { background: var(--line-strong); transform: scale(.8); }
+.chip-button { min-height: 44px; padding: 0 16px; border: 0; background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--shadow); }
+.chip-button:hover { background: rgb(255 255 255 / 92%); }
+
+/* ---------- What to do next ---------- */
+#cue {
+  position: fixed; left: 50%; bottom: max(28px, env(safe-area-inset-bottom)); translate: -50% 0;
+  display: flex; align-items: center; gap: 10px; padding: 12px 22px 12px 14px; border-radius: 99px;
+  background: var(--surface); color: var(--ink); box-shadow: var(--shadow); font-size: 20px; font-weight: 500;
+  transform: scale(var(--grow, 1)); transition: transform .1s linear;
+}
+#cue-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--surface-2); font-size: 18px; }
+#cue.jump #cue-mark { background: var(--accent); }
+#cue.squat #cue-mark { background: var(--coral); color: #fff; }
+#cue.left #cue-mark, #cue.right #cue-mark { background: var(--brand); color: #fff; }
+
+#count {
+  position: fixed; left: 50%; top: 50%; translate: -50% -50%; pointer-events: none;
+  color: var(--brand); font-family: var(--display); font-size: clamp(96px, 18vw, 168px); font-weight: 300; line-height: 1;
+  text-shadow: 0 2px 30px rgb(255 255 255 / 70%);
+}
+#count.tick { animation: tick .9s var(--ease); }
+@keyframes tick { from { opacity: 0; scale: 1.25; } 30% { opacity: 1; scale: 1; } }
+
+#flash { position: fixed; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 160px 30px rgb(196 71 59 / 75%); }
+#flash.on { animation: flash .6s ease-out; }
+@keyframes flash { from { opacity: 1; } to { opacity: 0; } }
+
+/* ---------- After a run ---------- */
+#summary h1 { font-size: 56px; font-weight: 300; font-variant-numeric: tabular-nums; }
+#stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 12px; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
+#stats div { display: flex; flex-direction: column-reverse; }
+#stats dt { color: var(--ink-3); font-size: 13px; }
+#stats dd { font-size: 24px; font-weight: 300; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 640px) {
+  .panel { padding: 22px; }
+  .panel h1 { font-size: 34px; }
+  #selfview { top: calc(max(14px, env(safe-area-inset-top)) + 84px); width: 132px; }
+  .score .big { font-size: 28px; }
+  .chip-button { padding: 0 12px; }
+  #lives { padding: 0 11px; gap: 5px; }
+  #cue { font-size: 18px; }
+}
+@media (max-height: 560px) {
+  .panel { padding: 18px 22px; }
+  .moves li { padding: 8px 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel, #count.tick { animation: none; }
+}
+
+/* Back to the site's Games page, and calories under the results. */
+.panel > .back {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; margin-bottom: 14px; padding: 0 14px 0 10px;
+  border-radius: 999px; background: #f0f1ea; color: #1d3a2e; font-size: 14px; font-weight: 500; text-decoration: none;
+}
+.panel > .back::before { content: '\2190'; font-size: 15px; }
+.panel > .back:hover { background: #e6e8de; }
+.kcal-note { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: #eef3e6; color: #1d3a2e; font-size: 14px; }
+.kcal-note:empty { display: none; }

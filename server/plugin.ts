@@ -8,6 +8,7 @@ import { BattleHub } from './battle.ts'
 import { GoogleVerifier } from './google.ts'
 import { DuelHub, type Peer } from './hub.ts'
 import { openStore, type Store } from './store.ts'
+import { seedDemoPlayers } from './demo.ts'
 
 const HEARTBEAT_MS = 5000
 const MAX_MESSAGES_PER_SECOND = 30
@@ -21,6 +22,7 @@ export function duelServer(): Plugin {
   const attach = (server: ViteDevServer | PreviewServer) => {
     if (!server.httpServer) return
     const store = openStore(env.BATTLE_DB || '.rep-battle.sqlite')
+    if (env.DEMO_PLAYERS !== '0') seedDemoPlayers(store)
     const battle = new BattleHub(store)
     const clientId = env.GOOGLE_CLIENT_ID?.trim()
     const google = clientId ? new GoogleVerifier(clientId) : null

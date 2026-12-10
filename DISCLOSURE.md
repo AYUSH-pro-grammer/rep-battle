@@ -9,8 +9,12 @@
 | Hand Landmarker model, float16 v1 | The hand model for Volleyball Receive, unmodified, from Google | See Google's model card |
 | `qrcode-generator` 2.0.4 | Draws the join code | MIT |
 | `ws` 8.23.2 | Live connection for duels | MIT |
+| `three` 0.187.0 | Ridge Run's 3D world | MIT |
 | Google Identity Services | "Continue with Google" button, loaded from Google only when a client ID is set | Google APIs Terms of Service |
 | React, Vite, Vitest, TypeScript | UI, build, tests | See each package |
+
+Every build writes the license text of each bundled package to `dist/licenses.md`, which the site
+serves at `/licenses.md`.
 
 ## References
 
@@ -47,8 +51,27 @@ Apart from MediaPipe it uses no outside code, music or images: the beat is synth
 browser, spoken cues use only voices built into the device, and the ring, pads and demo figure
 are drawn in code.
 
+Ridge Run (`src/games/ridge-run/`, `games/ridge-run/`, `tests/ridgeRun.test.ts` and
+`tests/ridgeRunMoves.test.ts`) was written on 11 December 2026 with Claude Code (Claude Opus 5.5) as a
+separate project, then copied into this site the same night, where it uses the site's shared camera,
+sound and calorie code. Apart from MediaPipe and three.js it uses no outside code, models, music or
+images: the world, obstacles and sounds are made in code.
+
 The accounts, sign-in (Google, email and guest), first-time questions, Rep Bot, training
 records, the new matchmaking and match screens, and the redesign of every page (`server/accounts.ts`,
 `server/api.ts`, `server/google.ts`, `server/records.ts`, `server/db.ts`, `server/store.ts`, `src/app/`,
 `src/auth/`, `src/pages/`, `src/match/`, `tests/accounts.test.ts` and changes to the battle server,
 the game menus and their tests) were written on 11 December 2026 with Claude Code (Claude Opus 5.5).
+
+Calorie estimates, daily goals and the Health tab (`src/account/health.ts`, `src/pages/Health.tsx`,
+`src/health/`, `src/games/shared/calories.ts`, `tests/health.test.ts` and changes to the server, the
+first-time questions, Train, the match result and the cardio games) were written on 11 December 2026
+with Claude Code (Claude Opus 5.5). MET values are from the Compendium of Physical Activities, BMI
+ranges from the WHO, and resting burn uses the published Mifflin–St Jeor equation. No code was copied.
+
+Skill programs, the pixel mentors Pip and Dex, the mentor and program screens, the demo leaderboard
+players and the redrawn phone-placement pictures (`src/programs/`, `src/mentors/`, `src/pages/Programs.tsx`,
+`src/pages/MentorPage.tsx`, `server/programs.ts`, `server/demo.ts`, `scripts/export-mentors.ts`,
+`tests/programs.test.ts` and `public/mentors/`) were written on 11 December 2026 with Claude Code
+(Claude Opus 5.5). The mentor sprites were drawn in code from written descriptions; no photo was used
+or bundled. The lesson content is an unreviewed template.

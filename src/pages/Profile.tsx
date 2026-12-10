@@ -7,6 +7,9 @@ import { AuthOptions } from '../auth/AuthOptions'
 import { forgetGoogleChoice } from '../auth/google'
 import { LEVELS, type Level } from '../battle/protocol'
 import { Stat } from './Home'
+import { Link } from '../app/router'
+import { MentorPortrait } from '../mentors/Mentor'
+import { MENTORS } from '../mentors/mentors'
 
 type Props = {
   me: Me
@@ -57,6 +60,15 @@ export function Profile({ me, google, onUser, onEditAnswers, onToast }: Props) {
           </button>
           {panel === 'edit' && <EditProfile me={me} onSaved={(user) => { onUser(user); setPanel(null); onToast('Profile saved') }} />}
         </section>
+
+        <Link to="/mentor?back=/profile" className="card program-banner">
+          {me.mentor ? <MentorPortrait mentor={me.mentor} size={48} /> : <span className="duo"><MentorPortrait mentor="pip" size={40} /><MentorPortrait mentor="dex" size={40} /></span>}
+          <span className="stack" style={{ gap: 2, flex: 1 }}>
+            <span>{me.mentor ? `Mentor: ${MENTORS[me.mentor].name}` : 'Choose a mentor'}</span>
+            <span className="small muted">{me.mentor ? 'Change mentor. Your lessons stay the same.' : 'Pip or Dex coaches your programs.'}</span>
+          </span>
+          <ChevronRight />
+        </Link>
 
         {me.kind === 'guest' && <section className="card stack" id="save-progress">
           <h2 className="card-title">Save your progress</h2>

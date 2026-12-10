@@ -183,7 +183,7 @@ function Leaderboard({ battle }: { battle: Battle }) {
             <span className="rank">{row.rank}</span>
             <Avatar name={row.name} avatar={row.avatar} color={row.color} size={34} />
             <span className="who"><span>{row.name}{mine?.rank === row.rank && ' (you)'}</span>
-              <span>{row.matches} {row.matches === 1 ? 'match' : 'matches'}</span></span>
+              <span>{row.matches} {row.matches === 1 ? 'match' : 'matches'}{row.best ? ` · best ${row.best} reps` : ''}</span></span>
             <span className="elo">{row.elo}</span>
           </div>)}
         </div>

@@ -1,4 +1,5 @@
 import { BodyCamera, type BodyFrame } from '../shared/bodyCamera'
+import { reportCalories } from '../shared/calories'
 import { CameraError } from '../shared/camera'
 import { say, setMuted, stopSpeaking, unlockSound } from './synth'
 import { LEVELS } from './levels'
@@ -401,6 +402,8 @@ function finish(): void {
     }),
   )
   $('next').hidden = !result.passed || index + 1 >= LEVELS.length
+  // Only the time the music played counts, not the lessons.
+  reportCalories('boxing', round.song, input === 'camera')
   show('summary')
 }
 

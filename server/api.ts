@@ -1,10 +1,13 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { TLSSocket } from 'node:tls'
+import { gameKcal, weightFor, type Game } from '../src/account/health.ts'
 import type { Me } from '../src/account/types.ts'
 import { avatarUrl, SESSION_SECONDS, type SignUpResult, type User } from './accounts.ts'
 import type { BattleHub } from './battle.ts'
 import { fetchGooglePhoto, type GoogleVerifier } from './google.ts'
 import { isExercise } from './records.ts'
+import { isMentor } from '../src/mentors/mentors.ts'
+import { isProgram } from '../src/programs/curriculum.ts'
 import type { Store } from './store.ts'
 
 export const SESSION_COOKIE = 'rb_session'
@@ -97,7 +100,7 @@ const SIGN_UP_PROBLEMS: Record<Exclude<SignUpResult, User>, string> = {
 
 /** The JSON API for accounts, profiles and records, at /api/. */
 export function createApi({ store, hub, google, now = Date.now }: ApiOptions) {
-  const { accounts, ratings, records } = store
+  const { accounts, ratings, records, programs } = store
   const signIns = new Limiter(30, 10 * 60_000, now)
   const guests = new Limiter(30, 10 * 60_000, now)
   const failedLogins = new Limiter(8, 15 * 60_000, now)
@@ -105,7 +108,7 @@ export function createApi({ store, hub, google, now = Date.now }: ApiOptions) {
   const me = (user: User): Me => ({
     id: user.id, kind: user.kind, email: user.email, name: user.name, color: user.color,
     avatar: avatarUrl(user.id, user.avatarVersion), level: user.level, answers: user.answers,
-    onboarded: user.onboarded, hasPassword: user.hasPassword,
+    onboarded: user.onboarded, hasPassword: user.hasPassword, body: user.body, goals: user.goals, mentor: user.mentor,
     ratings: { pushup: ratings.rating(user.id, 'pushup'), squat: ratings.rating(user.id, 'squat') },
   })
 
@@ -198,7 +201,29 @@ export function createApi({ store, hub, google, now = Date.now }: ApiOptions) {
         })
         return res.end(image.data)
       }
+      const program = /^\/api\/programs\/([a-z]+)(?:\/(enroll|log|schedule|leave))?$/.exec(url.pathname)
+      if (program) {
+        const [, id, action] = program
+        if (!isProgram(id)) throw new Problem(404, 'No such program.')
+        if (method === 'GET' && !action) return reply(200, programs.get(user.id, id))
+        if (method !== 'POST' || !action) throw new Problem(404, 'Not found.')
+        if (action === 'leave') {
+          programs.leave(user.id, id)
+          return reply(200, programs.get(user.id, id))
+        }
+        const result = action === 'enroll' ? programs.enroll(user.id, id, body)
+          : action === 'schedule' ? programs.schedule(user.id, id, body.days, body.minutes)
+          : programs.log(user.id, id, body)
+        if (typeof result === 'string') throw new Problem(400, result)
+        return reply(200, { ...programs.get(user.id, id), saved: 'saved' in result ? result.saved : true })
+      }
       switch (route) {
+        case 'GET /api/programs':
+          return reply(200, { enrollments: programs.list(user.id) })
+        case 'POST /api/mentor': {
+          if (!isMentor(body.mentor)) throw new Problem(400, 'Pick Pip or Dex.')
+          return reply(200, { user: me(accounts.setMentor(user.id, body.mentor)) })
+        }
         case 'POST /api/profile': {
           const result = accounts.update(user.id, body)
           if (typeof result === 'string') throw new Problem(400, result)
@@ -218,6 +243,13 @@ export function createApi({ store, hub, google, now = Date.now }: ApiOptions) {
           const exercise = url.searchParams.get('exercise')
           if (!isExercise(exercise)) throw new Problem(400, 'Unknown exercise.')
           return reply(200, { records: records.summary(user.id, exercise, Number(url.searchParams.get('tz'))) })
+        }
+        case 'GET /api/health':
+          return reply(200, { health: records.health(user.id, weightFor(user.body), user.body?.weightKg != null, Number(url.searchParams.get('tz'))) })
+        case 'POST /api/activity': {
+          const saved = records.addActivity(user.id, body)
+          if (typeof saved === 'string') throw new Problem(400, saved)
+          return reply(200, { saved, kcal: gameKcal(body.game as Game, Number(body.seconds), weightFor(user.body)), weightKnown: user.body?.weightKg != null })
         }
         case 'POST /api/sets': {
           const saved = records.add(user.id, body, 'practice')

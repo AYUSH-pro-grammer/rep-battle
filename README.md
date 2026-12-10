@@ -6,7 +6,8 @@ Push-up and squat battles, counted by your camera.
 
 Challenge a friend or someone near your rating to 30 seconds of reps. Your phone or laptop
 camera counts every rep on the device, both scores update live, and the winner takes the Elo.
-Between battles, train on your own, chase your best set, or play three camera games.
+Between battles, train on your own, chase your best set, play four camera games, and watch your
+calories and daily goals in your health zone.
 
 Built overnight for the Codex Community Hackathon Kochi – Fitness Edition (10–11 December 2026).
 
@@ -17,10 +18,12 @@ Built overnight for the Codex Community Hackathon Kochi – Fitness Edition (10�
 | | |
 | --- | --- |
 | **Sign in** | Google, email and password, or as a guest. Google brings your profile photo; everyone else gets initials on a colour they pick. |
-| **Get placed** | Five short questions (how often you train, how many push-ups you can do) suggest a level and a starting rating. |
+| **Get placed** | Short questions (how often you train, how many push-ups you can do) suggest a level and a starting rating. Weight, height, age and gender are optional, each with a way to skip. |
 | **Battle** | Ranked matches by Elo, a warm-up race against Rep Bot, or a friend invite by code, QR or link. Both players see each other's picture, name and live score. |
-| **Train** | Count a set on your own. Records show today's reps, your best set, your all-time total, the last 7 days and your streak, with a banner the moment you beat your best. |
-| **Play** | Candy Run, Volleyball Receive and Rhythm Boxing, all controlled with your body. |
+| **Train** | Count a set on your own, with calories as you go. Records show today's reps against your goal, your best set, your all-time total, the last 7 days and your streak, with a banner the moment you beat your best. |
+| **Programs** | Guided skill lessons (Learn a handstand, Push-up consistency) with two pixel mentors, Pip and Dex. A short assessment places you with a fixed decision table, each lesson has a setup, one cue, an exit and an easier option, and how it felt decides the next drill. |
+| **Health** | Calories burned today and this week, daily goals (for example 100 push-ups and 100 squats), your BMI on a scale with what it means, and exactly how every estimate is worked out. |
+| **Play** | Candy Run, Volleyball Receive, Rhythm Boxing and Ridge Run, all controlled with your body. Cardio games count toward your calories. |
 | **Profile** | Stats, your answers, password, sign out and delete account. Guests can save their progress later without losing it. |
 
 ## How a ranked match works
@@ -49,7 +52,9 @@ membership, timing, duplicate reps and at least 350 ms between reps.
 
 ## The games
 
-Each game is its own page, linked from the **Games** tab.
+Each game is its own page, linked from the **Games** tab, in two sections: **Reflex** (Volleyball
+Receive, not counted toward calories) and **Cardio** (Candy Run, Rhythm Boxing and Ridge Run). Cardio games
+save their calories when played with the camera; keyboard play never counts.
 
 - **Candy Run**: run on the spot while the light is green, freeze when the bear turns, and
   copy the shape in each wall. Easy, Normal and Hard. **Play with keys** works without a camera.
@@ -59,6 +64,49 @@ Each game is its own page, linked from the **Games** tab.
   reaches its ring. Five levels (jab and cross, uppercuts, hooks, duck, title fight), and each
   new move gets a short lesson first. Keyboard: F jab, J cross, R and U uppercuts, D and K
   hooks, Space ducks.
+- **Ridge Run**: a first-person, three-lane endless runner drawn in 3D. Step left or right to
+  change lane around dark blocks, jump the lime hurdles and squat under the coral beams. Your
+  camera picture sits at the top with your body points over it. **Play with keys** uses the
+  arrow keys (or WASD and Space), or swipes on a touch screen.
+
+## Programs and mentors
+
+Open **Train → Programs**. Pick a mentor (Pip or Dex; switch any time from the program page or
+Profile), answer one question at a time, and the first lesson is chosen by a fixed table in
+`src/programs/curriculum.ts`. For example, someone comfortable with supported holds but new to pike
+work starts on an elevated pike hold; no clear wall or no practised exit keeps every session on the
+ground; pain pauses loaded work. Weight is optional and never changes placement. After each drill,
+Easy / About right / Too hard / Pain gives a recommendation to repeat, step back or move on, and
+the exact next drill is saved on the server. The lesson text is a template that hasn't been reviewed
+by a coach, and nothing here judges technique.
+
+The mentor sprites are drawn in code (`src/mentors/sprites.ts`); `npm run mentors` writes them as
+PNGs to `public/mentors/`.
+
+## Demo players
+
+On every start the server adds two demo players if they're missing: Ayush Kumar and Divyanshu, with
+one ranked push-up match (17 to 10) and 20 squats for Ayush Kumar, so the leaderboard isn't empty
+after a Render restart. Set `DEMO_PLAYERS=0` to leave them out.
+
+## Calories and health
+
+Calories are estimates, and the Health tab shows how each one is worked out. Each activity has a MET
+value, how much harder it is than sitting still, from the Compendium of Physical Activities. Only the
+extra burn is counted:
+
+    (MET − 1) × weight in kg × hours
+
+| Activity | MET | Time used |
+| --- | --- | --- |
+| Push-ups, squats | 8 (vigorous calisthenics) | about 2 seconds a rep |
+| Candy Run | 6 (running on the spot, lowered for the freezes) | the game's playing time |
+| Rhythm Boxing | 5.5 (punching-bag boxing) | the time the music plays |
+| Ridge Run | 4.5 (a step, jump or squat every 2 to 3 seconds, between moderate and vigorous calisthenics) | the time spent running |
+
+Without a weight, estimates use 70 kg and say so. Every estimate uses today's weight, so updating it
+updates the history. BMI uses the WHO adult ranges and isn't labelled for under-18s; resting burn
+uses the Mifflin–St Jeor formula. None of it is medical advice. Body details are only shown to you.
 
 ## Camera tips
 
@@ -67,18 +115,20 @@ Each game is its own page, linked from the **Games** tab.
   legs can be out of view.
 - **Squats:** side-on, 2–3 metres away, whole body in frame.
 - **Rhythm Boxing:** about 2 metres back, visible from the waist up.
+- **Ridge Run:** two or three steps back, visible from the head to at least the hips, with room
+  to step a stride either way. Hold still at the start: that spot becomes your middle lane.
 - Keep the page in front. Browsers pause hidden tabs.
 
 ## Built with
 
-- **Front end:** React 19 and TypeScript, built with Vite.
+- **Front end:** React 19 and TypeScript, built with Vite. Ridge Run's 3D world uses three.js.
 - **Pose tracking:** MediaPipe Pose Landmarker and Hand Landmarker, running in the browser.
 - **Server:** TypeScript on Node.js, attached to Vite's server: a JSON API under `/api/` and
   WebSockets (`ws`) for live matches.
 - **Storage:** SQLite through Node's built-in `node:sqlite`.
 - **Sign-in:** HttpOnly session cookies, scrypt password hashes, and Google Identity Services
   with the ID token checked on the server.
-- **Tests:** Vitest, 204 tests covering the rep engine, accounts, matches and all three games.
+- **Tests:** Vitest, 254 tests covering the rep engine, accounts, matches, calories, programs and all four games.
 - **Hosting:** Render.
 
 ## Run it locally
@@ -154,9 +204,10 @@ it, for example `/var/data/rep-battle.sqlite`.
 | `src/camera/` | Camera, pose model and skeleton drawing |
 | `src/app/` | App shell, routing, design system (`app.css`) and avatars |
 | `src/auth/` | Sign-in and the first-time questions |
-| `src/pages/` | Battle, Train, Games and Profile |
+| `src/pages/` | Battle, Train, Games, Health and Profile |
+| `src/account/health.ts` | Calorie formula, BMI, body details and goals, shared by the server, app and games |
 | `src/match/` | Matchmaking and match screens |
-| `src/games/` | The three games, plus shared camera, tracking, sound and styles |
+| `src/games/` | The four games, plus shared camera, tracking, sound and styles |
 | `server/` | Accounts, Google token checks, records, ratings, live matches and the database |
 | `games/` | The HTML page for each game |
 | `tests/` | Vitest tests |
@@ -167,8 +218,8 @@ it, for example `/var/data/rep-battle.sqlite`.
 
 - Camera frames are processed on your device. Video is never recorded or uploaded, and the
   microphone is never used.
-- The server stores your email, display name, picture, your answers, ratings, match results and
-  training sets (rep counts and times). Deleting your account removes all of it.
+- The server stores your email, display name, picture, your answers, any body details you choose to
+  share, goals, ratings, match results, training sets (rep counts and times) and cardio game times. Deleting your account removes all of it.
 - The page may only connect to its own server and to Google's sign-in service. Google photos are
   fetched by the server, so your browser never loads images from Google.
 - MediaPipe tries to send usage metrics (not images) to Google; the page's security policy blocks
@@ -182,8 +233,8 @@ it, for example `/var/data/rep-battle.sqlite`.
   depth is an estimate.
 - Matches in progress live in memory, so a server restart drops them.
 - No password reset or email verification, since there's no email service.
-- Rhythm Boxing's punch detection has been tested inside this site with the keyboard only; its
-  detector has its own tests.
+- Rhythm Boxing and Ridge Run have been tested inside this site with the keyboard only; their
+  move detectors have their own tests.
 
 ## Credits
 

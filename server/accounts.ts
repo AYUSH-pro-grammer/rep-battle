@@ -1,6 +1,8 @@
+import { isMentor, type MentorId } from '../src/mentors/mentors.ts'
 import { createHash, randomBytes, randomInt, randomUUID, scrypt, timingSafeEqual } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import { AVATAR_COLORS, cleanAnswers, NAME_MAX, PASSWORD_MIN, type Answers, type Kind } from '../src/account/types.ts'
+import { cleanBody, cleanGoals, defaultGoals, type Body, type Goals } from '../src/account/health.ts'
 import { LEVELS, type Level } from '../src/battle/protocol.ts'
 import type { GoogleClaims } from './google.ts'
 
@@ -15,6 +17,9 @@ export type User = {
   onboarded: boolean
   avatarVersion: number
   hasPassword: boolean
+  body: Body | null
+  goals: Goals
+  mentor: MentorId | null
 }
 
 const SESSION_MS = 180 * 24 * 3600 * 1000
@@ -73,10 +78,15 @@ const toUser = (row: Row): User => ({
   onboarded: Boolean(row.onboarded),
   avatarVersion: Number(row.avatar_version) || 0,
   hasPassword: Boolean(row.password),
+  body: row.body ? cleanBody(JSON.parse(String(row.body))) : null,
+  goals: (row.goals ? cleanGoals(JSON.parse(String(row.goals))) : null) ?? defaultGoals(row.level ? (String(row.level) as Level) : null),
+  mentor: isMentor(row.mentor) ? row.mentor : null,
 })
 
 export type SignUpResult = User | 'invalid-email' | 'weak-password' | 'taken'
-export type ProfileChanges = { name?: unknown; level?: unknown; color?: unknown; answers?: unknown; onboarded?: unknown }
+export type ProfileChanges = {
+  name?: unknown; level?: unknown; color?: unknown; answers?: unknown; onboarded?: unknown; body?: unknown; goals?: unknown
+}
 
 export class Accounts {
   constructor(private db: DatabaseSync, private now = Date.now) {}
@@ -198,6 +208,16 @@ export class Accounts {
       if (!answers) return 'Answer every question.'
       next.answers = answers
     }
+    if (changes.body !== undefined) {
+      const body = cleanBody(changes.body)
+      if (!body) return 'Check your details: weight 25–300 kg, height 100–250 cm, age 10–100.'
+      this.db.prepare('UPDATE users SET body = ? WHERE id = ?').run(JSON.stringify(body), id)
+    }
+    if (changes.goals !== undefined) {
+      const goals = cleanGoals(changes.goals)
+      if (!goals) return 'Goals must be whole numbers, up to 2000 reps and 5000 kcal.'
+      this.db.prepare('UPDATE users SET goals = ? WHERE id = ?').run(JSON.stringify(goals), id)
+    }
     if (changes.onboarded === true) {
       if (!next.name || !next.level || !next.answers) return 'Finish the questions first.'
       next.onboarded = true
@@ -223,6 +243,12 @@ export class Accounts {
   /** Deletes the account with its sessions, ratings, sets and photo. */
   remove(id: string) {
     this.db.prepare('DELETE FROM users WHERE id = ?').run(id)
+  }
+
+  /** Saves which mentor coaches this player. Lessons and history stay as they are. */
+  setMentor(id: string, mentor: MentorId): User {
+    this.db.prepare('UPDATE users SET mentor = ? WHERE id = ?').run(mentor, id)
+    return this.get(id)!
   }
 
   setAvatar(id: string, mime: string, data: Buffer) {

@@ -7,6 +7,8 @@ import { api, type UserReply } from '../app/api'
 import { Avatar } from '../app/Avatar'
 import { ArrowLeft, Check } from '../app/icons'
 import { LEVELS, START_ELO, type Level } from '../battle/protocol'
+import type { Body } from '../account/health'
+import { BodyFields, bodyFrom, draftFrom, noBody } from '../health/BodyForm'
 
 type Props = {
   me: Me
@@ -27,9 +29,11 @@ export function Onboarding({ me, onDone, onCancel, onSignOut }: Props) {
   const [pushups, setPushups] = useState<PushupBand | null>(me.answers?.pushups ?? null)
   const [goals, setGoals] = useState<Goal[]>(me.answers?.goals ?? [])
   const [level, setLevel] = useState<Level | null>(me.level)
+  const [body, setBody] = useState<Body | null>(me.body)
+  const [bodyDraft, setBodyDraft] = useState(() => draftFrom(me.body))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const total = 5 - first
+  const total = 6 - first
   const suggested = frequency && pushups ? suggestLevel({ frequency, pushups }) : null
   const chosen = level ?? suggested ?? 'Mover'
 
@@ -55,12 +59,23 @@ export function Onboarding({ me, onDone, onCancel, onSignOut }: Props) {
       setStep((s) => s + 1)
     }, 220)
   }
+  function saveBody() {
+    const result = bodyFrom(bodyDraft)
+    if (typeof result === 'string') return setError(result)
+    setBody(result)
+    next()
+  }
+  function skipBody() {
+    setBody(noBody(bodyDraft.units))
+    setBodyDraft(draftFrom(null))
+    next()
+  }
   async function finish() {
     setBusy(true)
     setError('')
     try {
       const answers: Answers = { frequency: frequency!, pushups: pushups!, goals }
-      const { user } = await api<UserReply>('/api/profile', { name, color, level: chosen, answers, onboarded: true })
+      const { user } = await api<UserReply>('/api/profile', { name, color, level: chosen, answers, body: body ?? noBody(), onboarded: true })
       if (user) onDone(user)
     } catch (failure) {
       setError((failure as Error).message)
@@ -122,7 +137,21 @@ export function Onboarding({ me, onDone, onCancel, onSignOut }: Props) {
         </button>
       </section>}
 
-      {step === 4 && <section className="step" key="level">
+      {step === 4 && <section className="step" key="body">
+        <div className="step-head">
+          <h1>About your body</h1>
+          <p className="lede">Optional. It makes calorie estimates closer to you and shows your BMI. Fill in only what you’re happy to share.</p>
+        </div>
+        <BodyFields draft={bodyDraft} onChange={(d) => { setError(''); setBodyDraft(d) }} />
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <div className="stack" style={{ gap: 8 }}>
+          <button type="button" className="btn primary big block" onClick={saveBody}>Continue</button>
+          <button type="button" className="btn ghost block" onClick={skipBody}>I’d rather not say</button>
+        </div>
+        <p className="fine">Only used for your own estimates. Other players never see it.</p>
+      </section>}
+
+      {step === 5 && <section className="step" key="level">
         <div className="level-reveal">
           <span className="eyebrow">{editing ? 'Your level' : 'You start as'}</span>
           <h2>{chosen}</h2>
