@@ -2,16 +2,36 @@
 
 Push-up and squat battles, counted by your camera.
 
-**Live:** https://rep-battle.onrender.com
+## 🔗 Live: [rep-battle.onrender.com](https://rep-battle.onrender.com)
+
+| Open | What's there |
+| --- | --- |
+| [rep-battle.onrender.com](https://rep-battle.onrender.com) | Battle: ranked 1v1 matches, Rep Bot and the leaderboard |
+| [/train](https://rep-battle.onrender.com/train) | Count push-ups or [squats](https://rep-battle.onrender.com/train/squats) on your own, with records and daily goals |
+| [/programs](https://rep-battle.onrender.com/programs) | Guided handstand and push-up lessons with the pixel mentors Pip and Dex |
+| [/games](https://rep-battle.onrender.com/games) | Candy Run, Volleyball Receive, Rhythm Boxing and Ridge Run |
+| [/health](https://rep-battle.onrender.com/health) | Calories today and this week, goals and BMI |
+
+Tap **Play as guest** to try everything without an account. The site runs on Render's free plan,
+so the first visit after a quiet spell can take about a minute while the server wakes up.
 
 Challenge a friend or someone near your rating to 30 seconds of reps. Your phone or laptop
 camera counts every rep on the device, both scores update live, and the winner takes the Elo.
-Between battles, train on your own, chase your best set, play four camera games, and watch your
-calories and daily goals in your health zone.
+Between battles, train on your own, learn a skill with a mentor, play four camera games, and
+watch your calories and daily goals in your health zone.
 
 Built overnight for the Codex Community Hackathon Kochi – Fitness Edition (10–11 December 2026).
 
 > Rep Battle tracks range of motion. It does not judge whether your form is correct or safe.
+
+## Two-minute demo
+
+1. Open [the live site](https://rep-battle.onrender.com), tap **Play as guest** and answer the
+   short questions. The leaderboard already shows two demo players.
+2. **Battle → Warm up against Rep Bot**: allow the camera, tap **I'm ready**, and do push-ups for 30 seconds.
+3. **Train → Programs → Learn a handstand**: pick Pip or Dex, answer one question at a time and
+   see why you start where you do. Finish the first drill, say how it felt, and see the next one.
+4. **Games**: try Ridge Run or Rhythm Boxing, then open **Health** to see the calories counted.
 
 ## What you can do
 
