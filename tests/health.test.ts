@@ -133,7 +133,7 @@ describe('health records', () => {
     const user = upgraded.accounts.get('u1')!
     expect(user).toMatchObject({ name: 'Asha', body: null, goals: defaultGoals('Titan') })
     expect(upgraded.records.addActivity('u1', { key: 'k', game: 'candy-run', seconds: 60 })).toBe(true)
-    expect(upgraded.db.prepare('PRAGMA user_version').get()!.user_version).toBe(3)
+    expect(upgraded.db.prepare('PRAGMA user_version').get()!.user_version).toBe(4)
     upgraded.close()
   })
 })

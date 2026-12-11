@@ -9,6 +9,7 @@ import { GoogleVerifier } from './google.ts'
 import { DuelHub, type Peer } from './hub.ts'
 import { openStore, type Store } from './store.ts'
 import { seedDemoPlayers } from './demo.ts'
+import { Admin } from './admin.ts'
 
 const HEARTBEAT_MS = 5000
 const MAX_MESSAGES_PER_SECOND = 30
@@ -27,7 +28,8 @@ export function duelServer(): Plugin {
     const clientId = env.GOOGLE_CLIENT_ID?.trim()
     const google = clientId ? new GoogleVerifier(clientId) : null
     server.middlewares.use(publicOrigin)
-    server.middlewares.use(createApi({ store, hub: battle, google }))
+    const admin = new Admin(env.ADMIN_EMAIL, env.ADMIN_PASSWORD_HASH)
+    server.middlewares.use(createApi({ store, hub: battle, google, admin }))
     attachSockets(server.httpServer as Server, store, battle)
   }
   return {

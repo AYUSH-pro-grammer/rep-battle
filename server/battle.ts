@@ -9,9 +9,11 @@ import type { Store } from './store.ts'
 
 export type Peer = { send: (message: Message) => void; close?: () => void }
 type Player = BattlePlayer & { id: string; missingBy: number; lastRep: number; seen: Set<string>; nextRepAt?: number; pace?: number }
-type Match = Omit<MatchView, 'you' | 'players'> & { players: [Player, Player?]; finishedAt?: number }
+type Match = Omit<MatchView, 'you' | 'players' | 'invitee'> & { players: [Player, Player?]; finishedAt?: number; invitee?: string; inviteBy?: number }
 type Entry = Search & { id: string; elo: number }
 const READY = 20_000
+/** How long a friend has to answer a match invite. */
+const INVITE = 120_000
 const GRACE = 5_000
 const COUNTDOWN = 3_000
 const ROUND = ROUND_SECONDS * 1000
@@ -53,6 +55,11 @@ export class BattleHub {
     else this.state(id)
   }
 
+  /** Tells people their friends or challenges changed, so their screens fetch again. */
+  nudge(ids: Iterable<string>) {
+    for (const id of new Set(ids)) this.peers.get(id)?.send({ type: 'social' })
+  }
+
   /** Sends a fresh profile after the person edits it. */
   refresh(id: string) {
     this.peers.get(id)?.send({ type: 'profile', profile: this.store.ratings.profile(id) })
@@ -86,6 +93,37 @@ export class BattleHub {
       case 'board':
         if (isExercise(cmd.exercise)) peer.send({ type: 'board', board: this.store.ratings.board(id, cmd.exercise) })
         return
+      case 'friend-match': {
+        if (match && !final(match.phase)) return error('Leave your current match first.')
+        if (!isExercise(cmd.exercise) || typeof cmd.friend !== 'string') return
+        if (!this.store.social.areFriends(id, cmd.friend)) return error('You can only send match invites to friends.')
+        const busy = this.active.get(cmd.friend)
+        if (busy && !final(busy.phase)) return error('Your friend is in a match right now. Try again in a minute.')
+        this.queue.delete(id)
+        const room = this.create(cmd.exercise, false, id, profile)
+        room.invitee = cmd.friend
+        room.inviteBy = now + INVITE
+        this.broadcast(room)
+        this.state(cmd.friend)
+        return
+      }
+      case 'accept':
+      case 'decline': {
+        const room = this.matches.get(String(cmd.id))
+        if (!room || room.invitee !== id || room.phase !== 'waiting') return error('That invite has ended.')
+        if (cmd.type === 'decline') {
+          const name = profile.name.split(' ')[0]
+          this.finish(room, 'cancelled', `${name} can’t play right now.`, now)
+          this.state(id)
+          return
+        }
+        if (match && !final(match.phase)) return error('Leave your current match first.')
+        if (!room.players[0].connected) return error('Your friend went offline. Ask them to send it again.')
+        this.queue.delete(id)
+        this.seat(room, id, profile)
+        this.readyPhase(room, now)
+        return
+      }
       case 'queue':
       case 'invite':
       case 'bot':
@@ -176,6 +214,7 @@ export class BattleHub {
     player.missingBy = this.now() + GRACE
     if (match.phase === 'ready') player.ready = false
     this.broadcast(match)
+    if (match.invitee && !match.players[1]) this.state(match.invitee)
   }
 
   tick(now = this.now()) {
@@ -192,6 +231,8 @@ export class BattleHub {
       if (expired || (match.phase === 'live' && missing && now >= match.endsAt)) {
         this.finish(match, match.phase === 'waiting' ? 'cancelled' : 'no-contest',
           'A player disconnected.', now)
+      } else if (match.phase === 'waiting' && match.inviteBy && now >= match.inviteBy) {
+        this.finish(match, 'cancelled', 'Your friend didn’t answer in time.', now)
       } else if (match.phase === 'ready' && now >= match.readyBy) {
         this.finish(match, 'cancelled', 'Both players must get ready in time.', now)
       } else if (match.phase === 'countdown' && now >= match.startsAt) {
@@ -304,6 +345,7 @@ export class BattleHub {
       }
     }
     this.broadcast(match)
+    if (match.invitee && !match.players[1]) this.state(match.invitee)
     for (const p of match.players) if (p && !p.bot) this.refresh(p.id)
   }
 
@@ -312,21 +354,29 @@ export class BattleHub {
   }
 
   private state(id: string) {
+    const peer = this.peers.get(id)
+    if (!peer) return
     const entry = this.queue.get(id)
     const match = this.active.get(id)
-    this.peers.get(id)?.send({
+    const invitee = match?.invitee && !match.players[1] ? this.store.ratings.profile(match.invitee) : null
+    const invites = [...this.matches.values()].filter((m) => m.invitee === id && m.phase === 'waiting' && m.players[0].connected)
+      .map((m) => ({ id: m.id, exercise: m.exercise, expiresAt: m.inviteBy ?? 0,
+        from: { name: m.players[0].name, avatar: m.players[0].avatar, color: m.players[0].color } }))
+    peer.send({
       type: 'state',
       search: entry ? { exercise: entry.exercise, since: entry.since, range: entry.range } : null,
       match: match ? {
         id: match.id, exercise: match.exercise, phase: match.phase, ranked: match.ranked, bot: match.bot,
         code: match.code, readyBy: match.readyBy, countdownAt: match.countdownAt, startsAt: match.startsAt,
         endsAt: match.endsAt, winner: match.winner, ratings: match.ratings, reason: match.reason,
+        invitee: invitee ? { name: invitee.name, avatar: invitee.avatar, color: invitee.color } : undefined,
         you: match.players.findIndex((p) => p?.id === id),
         players: match.players.flatMap((p) => p ? [{
           name: p.name, avatar: p.avatar, color: p.color, level: p.level, bot: p.bot,
           elo: p.elo, score: p.score, ready: p.ready, connected: p.connected,
         }] : []),
       } : null,
+      invites,
     })
   }
 }

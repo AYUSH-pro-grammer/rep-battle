@@ -52,7 +52,7 @@ export function MatchScreen({ me, battle, match, range }: { me: Me; battle: Batt
       <span className="spacer" aria-hidden="true" />
     </div>
 
-    {match.phase === 'waiting' ? <Invite match={match} onCancel={leave} />
+    {match.phase === 'waiting' ? (match.invitee ? <FriendWait match={match} onCancel={leave} /> : <Invite match={match} onCancel={leave} />)
       : done ? <Result me={me} match={match} battle={battle} range={range} />
       : <>
         <Scoreboard match={match} you={you} them={them} now={now} left={left} />
@@ -169,6 +169,20 @@ function Confetti() {
   return <div className="confetti" aria-hidden="true">
     {pieces.map((p, i) => <i key={i} style={{ left: `${p.left}%`, background: p.hue, animationDelay: `${p.delay}s`, transform: `rotate(${p.rotate}deg)` }} />)}
   </div>
+}
+
+/** Waiting for one friend to accept an in-app invite. */
+function FriendWait({ match, onCancel }: { match: MatchView; onCancel: () => void }) {
+  const friend = match.invitee!
+  return <section className="stack" style={{ gap: 18, width: 'min(100%, 420px)', margin: '0 auto', textAlign: 'center', justifyItems: 'center' }}>
+    <Avatar name={friend.name} avatar={friend.avatar} color={friend.color} size={96} />
+    <div className="stack" style={{ gap: 6 }}>
+      <h1 style={{ fontSize: '1.75rem' }}>Invite sent to {friend.name.split(' ')[0]}</h1>
+      <p className="muted">A friendly {exerciseLabel(match.exercise).toLowerCase()} match. When they tap Accept, you both go to the Ready screen.</p>
+    </div>
+    <p className="small muted row" style={{ justifyContent: 'center' }}><span className="spinner" style={{ width: 14, height: 14 }} /> Waiting for them to accept</p>
+    <button type="button" className="btn ghost" onClick={onCancel}>Cancel invite</button>
+  </section>
 }
 
 function Invite({ match, onCancel }: { match: MatchView; onCancel: () => void }) {

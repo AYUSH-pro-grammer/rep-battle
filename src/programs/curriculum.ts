@@ -16,7 +16,7 @@ export const CURRICULUM_VERSION = 1
 export type Equip = 'wall' | 'surface' | 'floor' | 'supervision'
 /** How a drill is completed: a hold timer, typed-in reps, or the camera push-up counter (typing is always allowed). */
 export type Mode = 'timer' | 'manual' | 'pushup'
-export type Pose = 'incline' | 'kneel' | 'plank' | 'pike' | 'pike-high' | 'wall' | 'mobility' | 'pushup'
+export type Pose = 'incline' | 'kneel' | 'plank' | 'pike' | 'pike-high' | 'wall' | 'mobility' | 'pushup' | 'handstand'
 export type Feeling = 'easy' | 'right' | 'hard' | 'pain'
 export type Choice = 'repeat' | 'regress' | 'advance' | 'pause'
 export const FEELINGS: Feeling[] = ['easy', 'right', 'hard', 'pain']

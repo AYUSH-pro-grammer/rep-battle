@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { formatKcal, repsKcal, weightFor } from '../account/health'
 import type { Me, RecordSummary } from '../account/types'
 import { getRecords, saveSet } from '../app/api'
+import { getChallenge } from '../social/api'
+import type { ChallengeView } from '../social/shared'
 import { ChevronRight } from '../app/icons'
 import { Link } from '../app/router'
 import { MentorPortrait } from '../mentors/Mentor'
@@ -44,6 +46,16 @@ export function Train({ exercise, me, onSaved }: { exercise: Exercise; me: Me; o
   live.current = { count: out.count, exercise: out.exercise, events, records }
   const on = camera.state === 'on'
   useWakeLock(on)
+
+  // Opened from a challenge's Finish my N button: show how far today's target is.
+  const [challengeId] = useState(() => new URLSearchParams(location.search).get('challenge'))
+  const [challenge, setChallenge] = useState<ChallengeView | null>(null)
+  useEffect(() => {
+    if (!challengeId) return
+    let current = true
+    getChallenge(challengeId).then((c) => current && c.exercise === exercise && setChallenge(c)).catch(() => {})
+    return () => { current = false }
+  }, [challengeId, exercise, records])
 
   useEffect(() => {
     let current = true
@@ -169,14 +181,15 @@ export function Train({ exercise, me, onSaved }: { exercise: Exercise; me: Me; o
       </div>
     </header>
 
-    <Link to="/programs" className="card program-banner">
+    {challenge && <ChallengeBanner challenge={challenge} me={me} />}
+    {!challenge && <Link to="/programs" className="card program-banner">
       {me.mentor ? <MentorPortrait mentor={me.mentor} size={48} /> : <span className="duo"><MentorPortrait mentor="pip" size={40} /><MentorPortrait mentor="dex" size={40} /></span>}
       <span className="stack" style={{ gap: 2, flex: 1 }}>
         <span>Programs: learn a handstand, or build push-up consistency</span>
         <span className="small muted">Guided lessons that start where you are{me.mentor ? `, with ${MENTORS[me.mentor].name}` : ', with Pip or Dex'}.</span>
       </span>
       <ChevronRight />
-    </Link>
+    </Link>}
 
     <div className="train-grid">
       <div className="train">
@@ -248,6 +261,20 @@ export function Train({ exercise, me, onSaved }: { exercise: Exercise; me: Me; o
       </div>
     </div>
   </main>
+}
+
+function ChallengeBanner({ challenge: c, me }: { challenge: ChallengeView; me: Me }) {
+  const mine = c.members.find((m) => m.id === me.id)
+  const today = mine?.today ?? 0
+  const left = Math.max(0, c.target - today)
+  return <section className={`card challenge-banner ${left === 0 ? 'done' : ''}`} aria-label="Group challenge" role="status">
+    <span className="stack" style={{ gap: 4, flex: 1 }}>
+      <span className="small muted">{c.title}</span>
+      <span>{left > 0 ? `${today}/${c.target} today. ${left} to go.` : `${today}/${c.target} today. Target hit.`}</span>
+      <span className="meter"><span style={{ width: `${Math.min(1, today / c.target) * 100}%` }} /></span>
+    </span>
+    <Link to={`/challenges/${c.id}`} className={`btn small ${left === 0 ? 'primary' : ''}`}>{left === 0 ? 'Back to challenge' : 'Challenge'}</Link>
+  </section>
 }
 
 export function Records({ records, label, goal }: { records: RecordSummary | null; label: string; goal?: number }) {

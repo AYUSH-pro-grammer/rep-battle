@@ -74,3 +74,11 @@ players and the redrawn phone-placement pictures (`src/programs/`, `src/mentors/
 `src/pages/MentorPage.tsx`, `server/programs.ts`, `server/demo.ts`, `scripts/export-mentors.ts`,
 `tests/programs.test.ts` and `public/mentors/`) were written on 11 December 2026 with an AI coding assistant. The mentor sprites were drawn in code from written descriptions; no photo was used
 or bundled. The lesson content is an unreviewed template.
+
+Friends, friend match invites, group challenges with posts and miss-day memes, the admin email
+list and the redrawn lesson pictures (`src/social/`, `server/social.ts`, `server/admin.ts`,
+`src/pages/Admin.tsx`, `scripts/admin-hash.ts`, `tests/social.test.ts`, `tests/admin.test.ts`
+and changes to the battle server, Train, Home and `src/programs/PoseArt.tsx`) were written on
+11 December 2026 with an AI coding assistant. The meme cards and lesson figures are drawn in code;
+no outside images are used. Reference pictures the team supplied were stock images, so they were
+used only as a style guide and are not included.

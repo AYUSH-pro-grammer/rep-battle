@@ -49,7 +49,7 @@ export function Programs({ me }: { me: Me }) {
         const e = enrolled?.find((x) => x.program === id)
         const drill = e ? drillById(e.drill) : null
         return <Link key={id} to={`/programs/${id}`} className="card program-card">
-          <PoseArt pose={p.drills[id === 'handstand' ? 6 : 2].pose} label="" />
+          <PoseArt pose={id === 'handstand' ? 'handstand' : 'pushup'} label="" />
           <div className="stack" style={{ gap: 6 }}>
             <h2>{p.title}</h2>
             <p className="muted">{p.short}</p>

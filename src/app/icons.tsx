@@ -63,3 +63,5 @@ export function GoogleLogo(props: SVGProps<SVGSVGElement>) {
     <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5Z" />
   </svg>
 }
+export const Plus = icon(<path d="M12 5v14M5 12h14" />)
+export const Photo = icon(<><rect x="3.5" y="5" width="17" height="14" rx="3" /><circle cx="9" cy="10" r="1.8" /><path d="m4.5 17 5-5 4 4 2.5-2.5 4 4" /></>)

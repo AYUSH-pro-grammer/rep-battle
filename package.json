@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "start": "vite preview --host 0.0.0.0 --port ${PORT:-4173}",
     "test": "vitest run",
-    "mentors": "node scripts/export-mentors.ts"
+    "mentors": "node scripts/export-mentors.ts",
+    "admin-hash": "node scripts/admin-hash.ts"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "1.3.0",

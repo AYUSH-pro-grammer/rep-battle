@@ -3,6 +3,7 @@ import type { TLSSocket } from 'node:tls'
 import { gameKcal, weightFor, type Game } from '../src/account/health.ts'
 import type { Me } from '../src/account/types.ts'
 import { avatarUrl, SESSION_SECONDS, type SignUpResult, type User } from './accounts.ts'
+import { ADMIN_COOKIE, adminToken, type Admin } from './admin.ts'
 import type { BattleHub } from './battle.ts'
 import { fetchGooglePhoto, type GoogleVerifier } from './google.ts'
 import { isExercise } from './records.ts'
@@ -12,8 +13,10 @@ import type { Store } from './store.ts'
 
 export const SESSION_COOKIE = 'rb_session'
 const MAX_BODY = 16 * 1024
+/** Posts and memes may carry a photo. */
+const MAX_PHOTO_BODY = 2_200_000
 
-export type ApiOptions = { store: Store; hub: BattleHub; google: GoogleVerifier | null; now?: () => number }
+export type ApiOptions = { store: Store; hub: BattleHub; google: GoogleVerifier | null; admin?: Admin; now?: () => number }
 
 class Problem extends Error {
   constructor(readonly status: number, message: string) { super(message) }
@@ -74,13 +77,13 @@ export class Limiter {
   }
 }
 
-async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
+async function readJson(req: IncomingMessage, limit = MAX_BODY): Promise<Record<string, unknown>> {
   if (!String(req.headers['content-type'] ?? '').includes('application/json')) return {}
   const chunks: Buffer[] = []
   let size = 0
   for await (const chunk of req) {
     size += chunk.length
-    if (size > MAX_BODY) throw new Problem(413, 'That request is too large.')
+    if (size > limit) throw new Problem(413, 'That photo is too large. Try a smaller one.')
     chunks.push(chunk)
   }
   if (!size) return {}
@@ -99,11 +102,12 @@ const SIGN_UP_PROBLEMS: Record<Exclude<SignUpResult, User>, string> = {
 }
 
 /** The JSON API for accounts, profiles and records, at /api/. */
-export function createApi({ store, hub, google, now = Date.now }: ApiOptions) {
-  const { accounts, ratings, records, programs } = store
+export function createApi({ store, hub, google, admin, now = Date.now }: ApiOptions) {
+  const { accounts, ratings, records, programs, social } = store
   const signIns = new Limiter(30, 10 * 60_000, now)
   const guests = new Limiter(30, 10 * 60_000, now)
   const failedLogins = new Limiter(8, 15 * 60_000, now)
+  const adminLogins = new Limiter(5, 15 * 60_000, now)
 
   const me = (user: User): Me => ({
     id: user.id, kind: user.kind, email: user.email, name: user.name, color: user.color,
@@ -127,7 +131,8 @@ export function createApi({ store, hub, google, now = Date.now }: ApiOptions) {
       if (method !== 'GET' && !sameOrigin(req)) throw new Problem(403, 'Blocked a request from another site.')
       const token = sessionToken(req)
       const user = accounts.fromSession(token)
-      const body = method === 'POST' ? await readJson(req) : {}
+      const photo = /^\/api\/challenges\/[0-9a-f-]{36}\/(post|meme)$/.test(url.pathname)
+      const body = method === 'POST' ? await readJson(req, photo ? MAX_PHOTO_BODY : MAX_BODY) : {}
       const secure = req.headers['x-forwarded-proto'] === 'https' || Boolean((req.socket as TLSSocket).encrypted)
       const cookie = (value: string, age: number) =>
         `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${secure ? '; Secure' : ''}`
@@ -184,6 +189,23 @@ export function createApi({ store, hub, google, now = Date.now }: ApiOptions) {
           if (photo) accounts.setAvatar(account.id, photo.mime, photo.data)
           return signIn(account)
         }
+        case 'POST /api/admin/login': {
+          if (!admin?.ready) throw new Problem(404, 'Admin isn’t set up on this server.')
+          if (!adminLogins.take(ip)) throw new Problem(429, 'Too many attempts. Wait 15 minutes and try again.')
+          const session = await admin.login(body.email, body.password)
+          if (!session) throw new Problem(401, 'That email and password don’t match.')
+          return reply(200, { ok: true }, {
+            'set-cookie': `${ADMIN_COOKIE}=${session}; Path=/api/admin; HttpOnly; SameSite=Strict; Max-Age=${8 * 3600}${secure ? '; Secure' : ''}`,
+          })
+        }
+        case 'POST /api/admin/logout':
+          admin?.logout(adminToken(req.headers.cookie))
+          return reply(200, { ok: true }, { 'set-cookie': `${ADMIN_COOKIE}=; Path=/api/admin; HttpOnly; SameSite=Strict; Max-Age=0` })
+        case 'GET /api/admin/users': {
+          if (!admin?.check(adminToken(req.headers.cookie))) throw new Problem(401, 'Sign in as admin.')
+          const emails = store.db.prepare("SELECT email FROM users WHERE email IS NOT NULL ORDER BY created_at DESC").all().map((r) => String(r.email))
+          return reply(200, { emails })
+        }
         case 'POST /api/auth/logout':
           if (token) accounts.endSession(token)
           if (user) hub.kick(user.id)
@@ -200,6 +222,35 @@ export function createApi({ store, hub, google, now = Date.now }: ApiOptions) {
           'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'",
         })
         return res.end(image.data)
+      }
+      const picture = /^\/api\/images\/([0-9a-f-]{36})$/.exec(url.pathname)
+      if (method === 'GET' && picture) {
+        const image = social.image(user.id, picture[1])
+        if (!image) throw new Problem(404, 'No photo.')
+        res.writeHead(200, {
+          'content-type': image.mime, 'cache-control': 'private, max-age=86400',
+          'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'",
+        })
+        return res.end(image.data)
+      }
+      const friend = /^\/api\/friends\/([0-9a-f-]{36})$/.exec(url.pathname)
+      if (method === 'GET' && friend) {
+        const profile = social.profile(user.id, friend[1], Number(url.searchParams.get('tz')))
+        if (typeof profile === 'string') throw new Problem(404, profile)
+        return reply(200, { profile })
+      }
+      const challenge = /^\/api\/challenges\/([0-9a-f-]{36})(?:\/(join|decline|post|meme))?$/.exec(url.pathname)
+      if (challenge) {
+        const [, id, action] = challenge
+        if (method === 'POST' && action) {
+          const result = action === 'join' || action === 'decline' ? social.answer(user.id, id, action === 'join')
+            : action === 'post' ? social.post(user.id, id, body) : social.setMeme(user.id, id, body)
+          if (typeof result === 'string') throw new Problem(400, result)
+          hub.nudge(social.members(id))
+        } else if (method !== 'GET' || action) throw new Problem(404, 'Not found.')
+        const view = social.view(user.id, id)
+        if (typeof view === 'string') throw new Problem(404, view)
+        return reply(200, { challenge: view })
       }
       const program = /^\/api\/programs\/([a-z]+)(?:\/(enroll|log|schedule|leave))?$/.exec(url.pathname)
       if (program) {
@@ -218,6 +269,27 @@ export function createApi({ store, hub, google, now = Date.now }: ApiOptions) {
         return reply(200, { ...programs.get(user.id, id), saved: 'saved' in result ? result.saved : true })
       }
       switch (route) {
+        case 'GET /api/friends':
+          return reply(200, social.friends(user.id))
+        case 'POST /api/friends/request': {
+          const result = social.request(user.id, body.code)
+          if (typeof result === 'string') throw new Problem(400, result)
+          hub.nudge([result.other])
+          return reply(200, { ...social.friends(user.id), accepted: result.accepted })
+        }
+        case 'POST /api/friends/respond': {
+          if (typeof body.from !== 'string' || !social.respond(user.id, body.from, body.accept === true)) {
+            throw new Problem(400, 'That request isn’t there any more.')
+          }
+          hub.nudge([body.from])
+          return reply(200, social.friends(user.id))
+        }
+        case 'POST /api/challenges': {
+          const result = social.create(user.id, body)
+          if (typeof result === 'string') throw new Problem(400, result)
+          hub.nudge(social.members(result.id))
+          return reply(200, { challenge: social.view(user.id, result.id) })
+        }
         case 'GET /api/programs':
           return reply(200, { enrollments: programs.list(user.id) })
         case 'POST /api/mentor': {
@@ -254,6 +326,7 @@ export function createApi({ store, hub, google, now = Date.now }: ApiOptions) {
         case 'POST /api/sets': {
           const saved = records.add(user.id, body, 'practice')
           if (typeof saved === 'string') throw new Problem(400, saved)
+          if (saved) hub.nudge(social.teammates(user.id, body.exercise as 'pushup'))
           return reply(200, { records: records.summary(user.id, body.exercise as 'pushup', Number(body.tz)) })
         }
       }

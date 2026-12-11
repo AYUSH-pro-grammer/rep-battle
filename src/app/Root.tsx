@@ -17,6 +17,13 @@ import { isProgram } from '../programs/curriculum'
 import { ProgramSession } from '../programs/Session'
 import { ProgramSetup } from '../programs/Setup'
 import { Train } from '../pages/Train'
+import { AdminPage } from '../pages/Admin'
+import { Avatar } from './Avatar'
+import { ChallengePage, MemePage } from '../social/Challenge'
+import { FriendProfilePage } from '../social/FriendProfile'
+import { Friends } from '../social/Friends'
+import { NewChallenge } from '../social/NewChallenge'
+import { EXERCISES } from '../pages/Home'
 import { api, type UserReply } from './api'
 import { Bolt, Check, Close } from './icons'
 import { usePath } from './router'
@@ -25,7 +32,12 @@ import './app.css'
 
 type Config = { google: string | null }
 
+/** /admin is its own page, outside the player sign-in. */
 export function Root() {
+  return usePath() === '/admin' ? <AdminPage /> : <Site />
+}
+
+function Site() {
   const [me, setMe] = useState<Me | null | undefined>()
   const [config, setConfig] = useState<Config>({ google: null })
   const [failed, setFailed] = useState(false)
@@ -124,6 +136,11 @@ function SignedIn({ me, google, setMe }: { me: Me; google: string | null; setMe:
     else if (path === '/programs') page = <Programs me={view} />
     else if (/^\/programs\/[a-z]+$/.test(path) && isProgram(path.split('/')[2])) page = <ProgramDetail key={path} id={path.split('/')[2] as 'handstand'} me={view} onToast={setToast} />
     else if (/^\/programs\/[a-z]+\/session$/.test(path) && isProgram(path.split('/')[2])) page = <ProgramSession key={path} id={path.split('/')[2] as 'handstand'} me={view} />
+    else if (path === '/friends') page = <Friends me={view} battle={battle} onToast={setToast} />
+    else if (/^\/friends\/[0-9a-f-]{36}$/.test(path)) page = <FriendProfilePage key={path} id={path.split('/')[2]} battle={battle} />
+    else if (path === '/challenges/new') page = <NewChallenge battle={battle} />
+    else if (/^\/challenges\/[0-9a-f-]{36}$/.test(path)) page = <ChallengePage key={path} id={path.split('/')[2]} me={view} battle={battle} />
+    else if (/^\/challenges\/[0-9a-f-]{36}\/meme$/.test(path)) page = <MemePage key={path} id={path.split('/')[2]} me={view} battle={battle} />
     else if (path === '/mentor') page = <MentorPage me={view} onUser={setMe} onToast={setToast} />
     else if (path === '/health') page = <Health me={view} onUser={setMe} onToast={setToast} />
     else if (path === '/profile') {
@@ -142,6 +159,12 @@ function SignedIn({ me, google, setMe }: { me: Me; google: string | null; setMe:
       <span>{battle.error}</span>
       <button type="button" className="icon-btn bare" aria-label="Dismiss" onClick={battle.clearError}><Close /></button>
     </div>}
+    {!match && path !== '/friends' && battle.invites.slice(0, 1).map((invite) => <div key={invite.id} className="banner invite-banner" role="alert">
+      <Avatar name={invite.from.name} avatar={invite.from.avatar} color={invite.from.color} size={32} />
+      <span>{invite.from.name.split(' ')[0]} wants a {EXERCISES.find((e) => e.id === invite.exercise)!.one} match</span>
+      <button type="button" className="btn tiny" onClick={() => battle.act({ type: 'decline', id: invite.id })}>Decline</button>
+      <button type="button" className="btn tiny accent" onClick={() => battle.act({ type: 'accept', id: invite.id })}>Accept</button>
+    </div>)}
     {toast && <div className="toast" role="status"><Check />{toast}</div>}
   </>
 }

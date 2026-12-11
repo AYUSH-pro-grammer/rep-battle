@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite'
 
-const VERSION = 3
+const VERSION = 4
 
 /** Opens the database and brings its tables up to date. */
 export function openDatabase(path: string): DatabaseSync {
@@ -76,6 +76,75 @@ function migrate(db: DatabaseSync) {
           UNIQUE (user, key)
         );
         CREATE INDEX drill_logs_user ON drill_logs(user, program, at);
+      `)
+    }
+    if (version < 4) {
+      db.exec(`
+        ALTER TABLE users ADD COLUMN friend_code TEXT;
+        CREATE UNIQUE INDEX users_friend_code ON users(friend_code);
+        CREATE TABLE friends (
+          requester TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          addressee TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          status TEXT NOT NULL CHECK (status IN ('pending', 'accepted')),
+          at INTEGER NOT NULL,
+          PRIMARY KEY (requester, addressee)
+        );
+        CREATE INDEX friends_addressee ON friends(addressee);
+        CREATE TABLE challenges (
+          id TEXT PRIMARY KEY,
+          owner TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          exercise TEXT NOT NULL,
+          target INTEGER NOT NULL,
+          days INTEGER NOT NULL,
+          tz TEXT NOT NULL,
+          status TEXT NOT NULL CHECK (status IN ('open', 'active', 'done')),
+          start_day TEXT,
+          created_at INTEGER NOT NULL
+        );
+        CREATE TABLE challenge_members (
+          challenge TEXT NOT NULL REFERENCES challenges(id) ON DELETE CASCADE,
+          user TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          status TEXT NOT NULL CHECK (status IN ('invited', 'joined', 'declined')),
+          joined_day TEXT,
+          streak INTEGER NOT NULL DEFAULT 0,
+          best INTEGER NOT NULL DEFAULT 0,
+          meme_on INTEGER NOT NULL DEFAULT 0,
+          meme_card TEXT,
+          meme_image TEXT,
+          meme_caption TEXT,
+          PRIMARY KEY (challenge, user)
+        );
+        CREATE INDEX challenge_members_user ON challenge_members(user);
+        CREATE TABLE challenge_days (
+          challenge TEXT NOT NULL REFERENCES challenges(id) ON DELETE CASCADE,
+          user TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          day TEXT NOT NULL,
+          reps INTEGER NOT NULL,
+          met INTEGER NOT NULL,
+          PRIMARY KEY (challenge, user, day)
+        );
+        CREATE TABLE images (
+          id TEXT PRIMARY KEY,
+          challenge TEXT NOT NULL REFERENCES challenges(id) ON DELETE CASCADE,
+          owner TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          mime TEXT NOT NULL,
+          data BLOB NOT NULL,
+          at INTEGER NOT NULL
+        );
+        CREATE TABLE posts (
+          id INTEGER PRIMARY KEY,
+          challenge TEXT NOT NULL REFERENCES challenges(id) ON DELETE CASCADE,
+          user TEXT REFERENCES users(id) ON DELETE CASCADE,
+          kind TEXT NOT NULL CHECK (kind IN ('post', 'miss')),
+          key TEXT NOT NULL,
+          text TEXT NOT NULL,
+          image TEXT,
+          meme TEXT,
+          day TEXT,
+          at INTEGER NOT NULL,
+          UNIQUE (challenge, key)
+        );
+        CREATE INDEX posts_challenge ON posts(challenge, at);
       `)
     }
     db.exec(`PRAGMA user_version = ${VERSION}`)

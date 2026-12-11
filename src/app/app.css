@@ -874,9 +874,18 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action
 .program-card h2 { font-size: 1.375rem; }
 .pose-art { width: 100%; height: auto; max-height: 150px; border-radius: 14px; background: var(--surface-2); }
 .pose-art .floor { stroke: var(--line-strong); stroke-width: 2; }
-.pose-art .prop { fill: #d9dccf; }
-.pose-art .limb { fill: none; stroke: var(--brand); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
-.pose-art .head { fill: var(--brand); }
+.pose-art .shadow { fill: rgb(29 58 46 / 10%); }
+.pose-art .prop { fill: #d3d7c8; }
+.pose-art path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.pose-art .torso { stroke: var(--brand); stroke-width: 15; }
+.pose-art .arm { stroke: var(--brand); stroke-width: 8; }
+.pose-art .leg { stroke: var(--brand); stroke-width: 10; }
+.pose-art .shorts { stroke: #141a17; stroke-width: 12; stroke-linecap: butt; }
+.pose-art .shoe { stroke: #141a17; stroke-width: 9; }
+.pose-art .far .arm, .pose-art .far .leg { stroke: #5f8a74; }
+.pose-art .far .shorts { stroke: #2b3631; }
+.pose-art .head { fill: #c68a62; stroke: var(--brand); stroke-width: 2.5; }
+.pose-art .hair { stroke: #1e191b; stroke-width: 5; }
 .pose-art .motion { fill: none; stroke: var(--accent-ink, #6f8f1f); stroke-width: 2; stroke-dasharray: 3 3; }
 .program-hero { display: grid; gap: 16px; margin-bottom: 16px; }
 .program-hero .mentor-says .bubble { background: rgb(255 255 255 / 96%); }
@@ -957,3 +966,87 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action
 .placement-art .head { fill: #c68a62; stroke: var(--brand); stroke-width: 2.5; }
 .placement-art .hair { stroke: #1e191b !important; stroke-width: 5; }
 .placement-art .label { fill: var(--ink-3); font-size: 8.5px; text-anchor: middle; font-family: inherit; }
+
+/* Friends, group challenges, posts and miss-day memes. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.section-title { font-size: 1rem; font-weight: 500; margin: 4px 0 0; }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.head-actions { gap: 10px; align-items: center; }
+.friends-link { position: relative; min-height: 44px; }
+.count-dot { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--brand); font-size: 0.75rem; }
+.social-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.social-actions .btn { justify-content: center; }
+.add-friend { margin-bottom: 16px; }
+.friend-code { font-family: var(--display); font-size: 2rem; letter-spacing: 0.18em; font-weight: 400; color: var(--brand); }
+.invite-card { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.invite-card > .row { margin-left: auto; }
+.friend-list, .challenge-list, .member-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.friend-row { display: grid; gap: 10px; padding: 14px 0; border-top: 1px solid var(--line); }
+.friend-row:first-child { border-top: 0; padding-top: 4px; }
+.friend-buttons { gap: 8px; }
+.friend-buttons > * { flex: 1; justify-content: center; }
+.match-pick { display: grid; gap: 8px; padding: 12px; border-radius: 16px; background: var(--surface-2); }
+.challenge-link { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
+.challenge-list li:first-child .challenge-link { border-top: 0; }
+.terms-card { border-color: var(--line-strong); }
+.terms { margin: 0; padding-left: 18px; display: grid; gap: 8px; color: var(--ink-2); font-size: 0.9375rem; line-height: 1.45; }
+.terms li::marker { color: var(--brand); }
+details.terms-card summary { cursor: pointer; }
+details.terms-card[open] summary { margin-bottom: 10px; }
+.friend-hero { display: flex; align-items: center; gap: 18px; margin: 4px 0 18px; }
+.stat .value svg { width: 20px; height: 20px; color: #e0782b; vertical-align: -2px; }
+.pick-friends { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.pick-friend { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 10px; border-radius: 14px; border: 1px solid var(--line-strong); background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pick-friend[aria-pressed='true'] { border-color: var(--brand); background: #eef5e6; }
+.pick-friend .tick { margin-left: auto; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line-strong); display: grid; place-items: center; flex: none; }
+.pick-friend[aria-pressed='true'] .tick { background: var(--brand); border-color: var(--brand); color: #fff; }
+.pick-friend .tick svg { width: 14px; height: 14px; }
+.member-list li { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--line); }
+.member-list li:first-child { border-top: 0; }
+.member-list .meter { height: 8px; }
+.done-tick { width: 16px; height: 16px; color: #3d8a3d; vertical-align: -3px; margin-left: 4px; }
+.inline-icon { width: 13px; height: 13px; vertical-align: -2px; color: #e0782b; }
+.meme-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.meme-thumb { width: 56px; height: 44px; border-radius: 10px; overflow: hidden; background: var(--surface-2); display: grid; place-items: center; flex: none; color: var(--ink-3); }
+.meme-thumb img, .meme-thumb svg { width: 100%; height: 100%; object-fit: cover; }
+.composer textarea { resize: vertical; min-height: 84px; font: inherit; }
+.composer label.btn { cursor: pointer; }
+.post { display: grid; gap: 10px; padding: 16px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); }
+.post.miss { background: #fff8ec; border-color: #f1d9ab; }
+.post header { display: flex; align-items: center; gap: 10px; }
+.post p { margin: 0; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.post-photo { width: 100%; max-height: 420px; object-fit: cover; border-radius: 14px; background: var(--surface-2); }
+.meme { margin: 0; display: grid; gap: 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #fff; }
+.meme img, .meme .meme-art { width: 100%; max-height: 300px; object-fit: cover; display: block; background: #f6efe2; }
+.meme figcaption { padding: 10px 12px; font-family: var(--display); font-size: 1.0625rem; text-align: center; }
+.meme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.meme-option { display: grid; gap: 6px; padding: 8px; border-radius: 14px; border: 1px solid var(--line-strong); background: var(--surface); font: inherit; color: inherit; cursor: pointer; text-align: center; }
+.meme-option[aria-pressed='true'] { border-color: var(--brand); box-shadow: 0 0 0 2px var(--accent); }
+.meme-option .meme-art, .meme-option img { width: 100%; aspect-ratio: 16 / 11; object-fit: cover; border-radius: 10px; background: #f6efe2; }
+.meme-option.upload > svg { width: 100%; aspect-ratio: 16 / 11; padding: 28px; color: var(--ink-3); background: var(--surface-2); border-radius: 10px; }
+.meme-art { background: #f6efe2; }
+.meme-art .m-fill { fill: #e0782b; }
+.meme-art .m-dark { fill: #1d3a2e; }
+.meme-art .m-soft { fill: #c9f04f; }
+.meme-art .m-paper { fill: #fff; stroke: #1d3a2e; stroke-width: 3; }
+.meme-art .m-skin { fill: #c68a62; stroke: #1d3a2e; stroke-width: 2.5; }
+.meme-art .m-line { fill: none; stroke: #1d3a2e; stroke-width: 4; stroke-linecap: round; }
+.meme-art .m-line.thin { stroke-width: 2.5; }
+.meme-art .m-line-circle { fill: none; stroke: #1d3a2e; stroke-width: 4; stroke-dasharray: 44 20; }
+.meme-art .m-text { font-family: var(--display); font-size: 22px; fill: #1d3a2e; }
+.meme-art .m-text.small { font-size: 16px; }
+.meme-art .m-text.tiny { font-size: 11px; }
+.meme-art .m-text.mid { font-size: 18px; text-anchor: middle; }
+.challenge-banner { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; border-color: var(--line-strong); }
+.challenge-banner.done { background: #eef5e6; }
+.challenge-banner .meter { height: 8px; }
+.invite-banner { display: flex; align-items: center; gap: 10px; }
+.invite-banner > span { flex: 1; }
+@media (max-width: 520px) {
+  .social-actions { grid-template-columns: 1fr; }
+  .head-actions .friends-link { padding-inline: 14px; }
+  .friend-hero { gap: 14px; }
+}
+
+/* Admin. */
+.admin-emails { margin: 0; padding-left: 22px; display: grid; gap: 6px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

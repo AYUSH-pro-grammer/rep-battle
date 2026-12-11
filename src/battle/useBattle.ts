@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BATTLE_PATH, type Board, type Command, type MatchView, type Message, type Profile, type Search } from './protocol'
+import { BATTLE_PATH, type Board, type Command, type MatchInvite, type MatchView, type Message, type Profile, type Search } from './protocol'
 
 /** The live connection for matchmaking and matches. The session cookie says who this is. */
 export function useBattle(userId: string | null, onSignedOut: () => void = () => {}) {
@@ -13,6 +13,9 @@ export function useBattle(userId: string | null, onSignedOut: () => void = () =>
   const [search, setSearch] = useState<Search | null>(null)
   const [match, setMatch] = useState<MatchView | null>(null)
   const [board, setBoard] = useState<Board | null>(null)
+  const [invites, setInvites] = useState<MatchInvite[]>([])
+  /** Goes up whenever friends or challenges change, so screens can fetch again. */
+  const [social, setSocial] = useState(0)
   const [error, setError] = useState('')
   const [elsewhere, setElsewhere] = useState(false)
   const send = useCallback((command: Command) => {
@@ -48,7 +51,8 @@ export function useBattle(userId: string | null, onSignedOut: () => void = () =>
             setError('')
             break
           case 'profile': setProfile(message.profile); break
-          case 'state': setSearch(message.search); setMatch(message.match); break
+          case 'state': setSearch(message.search); setMatch(message.match); setInvites(message.invites ?? []); break
+          case 'social': setSocial((n) => n + 1); break
           case 'board': setBoard(message.board); break
           case 'error': setError(message.text); break
           case 'pong': {
@@ -93,6 +97,7 @@ export function useBattle(userId: string | null, onSignedOut: () => void = () =>
       setOnline(false)
       setSearch(null)
       setMatch(null)
+      setInvites([])
     }
   }, [send, userId, attempt])
 
@@ -102,6 +107,6 @@ export function useBattle(userId: string | null, onSignedOut: () => void = () =>
   }, [send])
   const reconnect = useCallback(() => setAttempt((n) => n + 1), [])
   const clearError = useCallback(() => setError(''), [])
-  return { online, profile, search, match, board, error, elsewhere, send, act, serverNow, reconnect, clearError }
+  return { online, profile, search, match, board, invites, social, error, elsewhere, send, act, serverNow, reconnect, clearError }
 }
 export type Battle = ReturnType<typeof useBattle>

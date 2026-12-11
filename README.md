@@ -8,6 +8,7 @@ Push-up and squat battles, counted by your camera.
 | --- | --- |
 | [rep-battle.onrender.com](https://rep-battle.onrender.com) | Battle: ranked 1v1 matches, Rep Bot and the leaderboard |
 | [/train](https://rep-battle.onrender.com/train) | Count push-ups or [squats](https://rep-battle.onrender.com/train/squats) on your own, with records and daily goals |
+| [/friends](https://rep-battle.onrender.com/friends) | Friend codes, friend matches and group challenges with posts |
 | [/programs](https://rep-battle.onrender.com/programs) | Guided handstand and push-up lessons with the pixel mentors Pip and Dex |
 | [/games](https://rep-battle.onrender.com/games) | Candy Run, Volleyball Receive, Rhythm Boxing and Ridge Run |
 | [/health](https://rep-battle.onrender.com/health) | Calories today and this week, goals and BMI |
@@ -31,7 +32,9 @@ Built overnight for the Codex Community Hackathon Kochi – Fitness Edition (10�
 2. **Battle → Warm up against Rep Bot**: allow the camera, tap **I'm ready**, and do push-ups for 30 seconds.
 3. **Train → Programs → Learn a handstand**: pick Pip or Dex, answer one question at a time and
    see why you start where you do. Finish the first drill, say how it felt, and see the next one.
-4. **Games**: try Ridge Run or Rhythm Boxing, then open **Health** to see the calories counted.
+4. **Battle → Friends**: share your code with a second phone, accept the request, then tap
+   **Challenge to match** or **Create challenge** and post to the group.
+5. **Games**: try Ridge Run or Rhythm Boxing, then open **Health** to see the calories counted.
 
 ## What you can do
 
@@ -41,6 +44,7 @@ Built overnight for the Codex Community Hackathon Kochi – Fitness Edition (10�
 | **Get placed** | Short questions (how often you train, how many push-ups you can do) suggest a level and a starting rating. Weight, height, age and gender are optional, each with a way to skip. |
 | **Battle** | Ranked matches by Elo, a warm-up race against Rep Bot, or a friend invite by code, QR or link. Both players see each other's picture, name and live score. |
 | **Train** | Count a set on your own, with calories as you go. Records show today's reps against your goal, your best set, your all-time total, the last 7 days and your streak, with a banner the moment you beat your best. |
+| **Friends** | Add friends by a 6-letter code, see their workout streak, send a push-up or squat match straight to their phone, and run group challenges with a daily target, a post feed and opt-in miss-day memes. |
 | **Programs** | Guided skill lessons (Learn a handstand, Push-up consistency) with two pixel mentors, Pip and Dex. A short assessment places you with a fixed decision table, each lesson has a setup, one cue, an exit and an easier option, and how it felt decides the next drill. |
 | **Health** | Calories burned today and this week, daily goals (for example 100 push-ups and 100 squats), your BMI on a scale with what it means, and exactly how every estimate is worked out. |
 | **Play** | Candy Run, Volleyball Receive, Rhythm Boxing and Ridge Run, all controlled with your body. Cardio games count toward your calories. |
@@ -103,6 +107,35 @@ by a coach, and nothing here judges technique.
 The mentor sprites are drawn in code (`src/mentors/sprites.ts`); `npm run mentors` writes them as
 PNGs to `public/mentors/`.
 
+## Friends and group challenges
+
+Open **Battle → Friends** (top right). **Add friend** shows your code and a box for theirs; they
+accept the request. Each friend has **View profile** (level, current and longest workout streak,
+shared challenges) and **Challenge to match**, which sends a friendly match. When they tap
+Accept, both phones go to the Ready screen.
+
+**Create challenge** picks friends, exercise, reps a day, days and time zone (30 push-ups a day
+for 10 days, Kolkata time, by default) and shows the terms before anyone joins. It starts once
+two people have joined. The challenge page shows today's progress for everyone, a
+**Finish my N** button that opens the camera tracker, and a **Write a post** box with an optional
+photo and a preview. Each member can **Choose my miss-day meme** (a built-in card or their own
+picture, with a caption). After midnight in the challenge's time zone the server closes the
+day: a member who hit the target extends their challenge streak; one who missed has it reset,
+and only if they opted in does one group post with their meme appear. The workout streak is
+separate and counts any saved training. Days are written once, so a restart never posts twice.
+
+## Admin
+
+`/admin` lists the email address of every account, behind one admin login. Set two private
+settings in `.env` locally and in Render's Environment tab, never in the code:
+
+```
+ADMIN_EMAIL=you@example.com
+ADMIN_PASSWORD_HASH=...   # from: npm run admin-hash
+```
+
+`npm run admin-hash` asks for the password and prints only its scrypt hash.
+
 ## Demo players
 
 On every start the server adds two demo players if they're missing: Ayush Kumar and Divyanshu, with
@@ -148,7 +181,7 @@ uses the Mifflin–St Jeor formula. None of it is medical advice. Body details a
 - **Storage:** SQLite through Node's built-in `node:sqlite`.
 - **Sign-in:** HttpOnly session cookies, scrypt password hashes, and Google Identity Services
   with the ID token checked on the server.
-- **Tests:** Vitest, 254 tests covering the rep engine, accounts, matches, calories, programs and all four games.
+- **Tests:** Vitest, 265 tests covering the rep engine, accounts, matches, calories, programs and all four games.
 - **Hosting:** Render.
 
 ## Run it locally
@@ -224,12 +257,15 @@ it, for example `/var/data/rep-battle.sqlite`.
 | `src/camera/` | Camera, pose model and skeleton drawing |
 | `src/app/` | App shell, routing, design system (`app.css`) and avatars |
 | `src/auth/` | Sign-in and the first-time questions |
-| `src/pages/` | Battle, Train, Games, Health and Profile |
+| `src/pages/` | Battle, Train, Games, Health, Programs, Profile and Admin |
+| `src/programs/`, `src/mentors/` | Skill programs, placement rules, lesson screens and the Pip and Dex sprites |
+| `src/social/` | Friends, profiles, group challenges, posts and miss-day memes |
 | `src/account/health.ts` | Calorie formula, BMI, body details and goals, shared by the server, app and games |
 | `src/match/` | Matchmaking and match screens |
 | `src/games/` | The four games, plus shared camera, tracking, sound and styles |
-| `server/` | Accounts, Google token checks, records, ratings, live matches and the database |
+| `server/` | Accounts, Google token checks, records, ratings, programs, friends and challenges, live matches, admin and the database |
 | `games/` | The HTML page for each game |
+| `scripts/` | `npm run mentors` (sprite PNGs) and `npm run admin-hash` |
 | `tests/` | Vitest tests |
 
 `?duel` still opens the first live duel prototype.
@@ -239,7 +275,9 @@ it, for example `/var/data/rep-battle.sqlite`.
 - Camera frames are processed on your device. Video is never recorded or uploaded, and the
   microphone is never used.
 - The server stores your email, display name, picture, your answers, any body details you choose to
-  share, goals, ratings, match results, training sets (rep counts and times) and cardio game times. Deleting your account removes all of it.
+  share, goals, ratings, match results, training sets (rep counts and times), cardio game times, program lessons, friends, challenge posts and
+  photos you post. Challenge posts and photos are visible only to that challenge's members. Deleting
+  your account removes all of it.
 - The page may only connect to its own server and to Google's sign-in service. Google photos are
   fetched by the server, so your browser never loads images from Google.
 - MediaPipe tries to send usage metrics (not images) to Google; the page's security policy blocks
@@ -251,7 +289,8 @@ it, for example `/var/data/rep-battle.sqlite`.
   determined cheat.
 - Thresholds are demo defaults. Baggy clothes and poor light hurt accuracy, and face-on push-up
   depth is an estimate.
-- Matches in progress live in memory, so a server restart drops them.
+- Matches in progress and admin sign-ins live in memory, so a server restart drops them.
+- Friends are added by code only: there's no user search, messaging or push notifications.
 - No password reset or email verification, since there's no email service.
 - Rhythm Boxing and Ridge Run have been tested inside this site with the keyboard only; their
   move detectors have their own tests.

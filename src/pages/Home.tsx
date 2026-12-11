@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Me, RecordSummary } from '../account/types'
 import { getRecords } from '../app/api'
+import { getFriends } from '../social/api'
 import { Avatar } from '../app/Avatar'
 import { ArrowRight, Flame, Robot, Trophy, Users } from '../app/icons'
 import { Link } from '../app/router'
@@ -29,15 +30,27 @@ type Props = {
 
 export function Home({ me, battle, exercise, setExercise, range, setRange }: Props) {
   const first = me.name?.split(' ')[0] ?? 'there'
+  const [waiting, setWaiting] = useState(0)
+  useEffect(() => {
+    let live = true
+    getFriends().then((f) => live && setWaiting(f.incoming.length + f.invites.length)).catch(() => {})
+    return () => { live = false }
+  }, [battle.social])
+  const pending = waiting + battle.invites.length
   return <main className="page">
     <header className="page-head">
       <div className="text">
         <span className="eyebrow">Hi, {first}</span>
         <h1 className="page-title">Ready to battle?</h1>
       </div>
-      <Link to="/profile" className="mobile-only" aria-label="Your profile">
-        <Avatar name={me.name} avatar={me.avatar} color={me.color} size={44} />
-      </Link>
+      <div className="row head-actions">
+        <Link to="/friends" className="btn friends-link">
+          <Users /> Friends{pending > 0 && <span className="count-dot" aria-label={`${pending} waiting`}>{pending}</span>}
+        </Link>
+        <Link to="/profile" className="mobile-only" aria-label="Your profile">
+          <Avatar name={me.name} avatar={me.avatar} color={me.color} size={44} />
+        </Link>
+      </div>
     </header>
     <div className="home-grid">
       <div className="col stack" style={{ gap: 16 }}>

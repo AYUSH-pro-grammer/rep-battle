@@ -19,6 +19,7 @@ export function tabFor(path: string): Tab {
   if (path.startsWith('/games')) return 'Games'
   if (path.startsWith('/health')) return 'Health'
   if (path.startsWith('/profile') || path.startsWith('/mentor')) return 'Profile'
+  // Friends and challenges live under Battle.
   return 'Battle'
 }
 

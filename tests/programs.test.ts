@@ -163,10 +163,12 @@ describe('program storage', () => {
     const v2 = openStore(path)
     const old = v2.accounts.createGuest().id
     v2.records.add(old, { key: 'k1', exercise: 'squat', reps: 20, seconds: 40 }, 'practice')
-    v2.db.exec('DROP TABLE drill_logs; DROP TABLE enrollments; ALTER TABLE users DROP COLUMN mentor; PRAGMA user_version = 2;')
+    v2.db.exec(`DROP TABLE posts; DROP TABLE images; DROP TABLE challenge_days; DROP TABLE challenge_members; DROP TABLE challenges;
+      DROP TABLE friends; DROP INDEX users_friend_code; ALTER TABLE users DROP COLUMN friend_code;
+      DROP TABLE drill_logs; DROP TABLE enrollments; ALTER TABLE users DROP COLUMN mentor; PRAGMA user_version = 2;`)
     v2.close()
     const up = openStore(path)
-    expect(up.db.prepare('PRAGMA user_version').get()!.user_version).toBe(3)
+    expect(up.db.prepare('PRAGMA user_version').get()!.user_version).toBe(4)
     expect(up.records.summary(old, 'squat', 0).total).toBe(20)
     expect(up.accounts.get(old)!.mentor).toBeNull()
     expect(up.programs.enroll(old, 'handstand', newcomer)).toMatchObject({ drill: 'hs-foundations' })

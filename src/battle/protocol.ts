@@ -27,13 +27,20 @@ export type MatchView = {
   id: string; exercise: Exercise; phase: Phase; ranked: boolean; bot?: boolean; code?: string
   you: number; players: BattlePlayer[]; readyBy: number; countdownAt: number; startsAt: number
   endsAt: number; winner: number | null; ratings: number[]; reason?: string
+  /** For a match sent to one friend: who it's waiting for. */
+  invitee?: Look
 }
+/** A friend asked you to a match. */
+export type MatchInvite = { id: string; exercise: Exercise; from: Look; expiresAt: number }
 export type Command =
   | { type: 'board'; exercise: Exercise }
   | { type: 'queue'; exercise: Exercise; range?: Range }
   | { type: 'bot'; exercise: Exercise }
   | { type: 'invite'; exercise: Exercise }
   | { type: 'join'; code: string }
+  | { type: 'friend-match'; friend: string; exercise: Exercise }
+  | { type: 'accept'; id: string }
+  | { type: 'decline'; id: string }
   | { type: 'range'; range: Range }
   | { type: 'ready'; id: string; camera: boolean }
   | { type: 'rep'; id: string; rep: string }
@@ -43,6 +50,8 @@ export type Message =
   | { type: 'hello'; profile: Profile | null }
   | { type: 'profile'; profile: Profile | null }
   | { type: 'board'; board: Board }
-  | { type: 'state'; search: Search | null; match: MatchView | null }
+  | { type: 'state'; search: Search | null; match: MatchView | null; invites?: MatchInvite[] }
+  /** Something changed for your friends or challenges; fetch again. */
+  | { type: 'social' }
   | { type: 'pong'; sentAt: number; now: number }
   | { type: 'error'; text: string }
